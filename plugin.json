@@ -1,0 +1,108 @@
+{
+  "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
+  "id": "git-sentinel",
+  "name": "Blame Game",
+  "version": "1.1.0",
+  "description": "Reports the state of the current git repository: branch, dirty files, unpushed commits and stashes.",
+  "author": "Total Recall",
+  "license": "MIT",
+  "use_cases": [
+    "software-development"
+  ],
+  "cli": {
+    "command": "git-sentinel",
+    "handler": "./cli.mjs",
+    "subcommands": [
+      {
+        "name": "audit",
+        "description": "Summarise branch, worktree, upstream and stash state (--json for machine output)"
+      },
+      {
+        "name": "diff",
+        "description": "Show a diffstat of unstaged changes"
+      }
+    ]
+  },
+  "card_face": {
+    "skin": "winamp-classic",
+    "theme": "vibrant",
+    "headline": "Repository Hygiene & Worktree Watch",
+    "primary_color": "#84cc16",
+    "secondary_color": "#365314",
+    "accent_color": "#a3e635",
+    "touch_layout": "comfortable",
+    "interactive": true,
+    "quick_actions": [
+      {
+        "subcommand": "audit",
+        "label": "AUDIT",
+        "icon": "⚙️"
+      },
+      {
+        "subcommand": "diff",
+        "label": "DIFF",
+        "icon": "⚙️"
+      }
+    ],
+    "metrics": [
+      {
+        "label": "KBPS",
+        "value": "320"
+      },
+      {
+        "label": "VER",
+        "value": "v1.1.0"
+      },
+      {
+        "label": "CH",
+        "value": "STEREO"
+      },
+      {
+        "label": "STATUS",
+        "value": "ONLINE"
+      }
+    ]
+  },
+  "ui": {
+    "elements": [
+      {
+        "id": "card",
+        "kind": "card",
+        "tag": "tr-git-sentinel-card",
+        "module": "ui/card.js",
+        "description": "Git Sentinel Card Face"
+      }
+    ]
+  },
+  "auth": {
+    "plugin": "auth",
+    "methods": [
+      "passkey",
+      "google-oauth2"
+    ],
+    "session_verification": true
+  },
+  "deploy": {
+    "targets": [
+      "ssss-app",
+      "nextjs",
+      "react",
+      "flask"
+    ],
+    "required_ssss_version": ">=0.9.3",
+    "access_grants": [
+      "auth:session:verify",
+      "ssss:vault:read",
+      "ssss:vault:write",
+      "ssss:events:append"
+    ]
+  },
+  "branding": {
+    "name": "Blame Game",
+    "wordmark": "[BLAME//GAME]",
+    "color": "#22c55e",
+    "background": "#0f172a",
+    "accent": "#f97316",
+    "badge": "Tree Guard"
+  }
+}
