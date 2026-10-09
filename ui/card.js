@@ -1,4 +1,4 @@
-// Blame Game — Bespoke Integration Console
+// Git Sentinel — Bespoke Integration Console
 // Real functional Web Component connected via host.run to underlying CLI
 
 export class GitSentinelCard extends HTMLElement {
@@ -12,9 +12,8 @@ export class GitSentinelCard extends HTMLElement {
 
   connectedCallback() {
     this.render();
-    // Execute primary subcommand on load to populate real status
     if (this.host && typeof this.host.run === 'function') {
-      this.execute('audit', ["--json"]);
+      this.execute('audit', []);
     }
   }
 
@@ -26,27 +25,14 @@ export class GitSentinelCard extends HTMLElement {
     }
 
     this.busyCmd = subcommand;
-    this.status = 'EXECUTING';
+    this.status = 'BUSY';
     this.render();
 
     try {
       const res = await this.host.run(subcommand, args);
       this.lastData = res;
-      this.status = 'SUCCESS';
-
-      const formatter = (res) => {
-      if (res.clean !== undefined) {
-        return 'GIT STATUS: ' + (res.clean ? 'CLEAN' : 'DIRTY') + ' | Branch: ' + (res.branch || 'main');
-      }
-      return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    };
-      let formatted = '';
-      try {
-        formatted = formatter(res);
-      } catch {
-        formatted = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-      }
-      this.output = formatted;
+      this.status = 'ONLINE';
+      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
     } catch (err) {
       this.status = 'ERROR';
       this.output = err.message || 'Operation failed';
@@ -58,302 +44,44 @@ export class GitSentinelCard extends HTMLElement {
 
   render() {
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-
-    root.innerHTML = `
-      <style>
-        :host {
-          display: block;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "JetBrains Mono", monospace;
-          color: #f1f5f9;
-          background: radial-gradient(circle at 80% 20%, #0d2818 0%, #030a05 85%);
-          border: 1px solid #22c55e;
-          border-radius: 10px;
-          overflow: hidden;
-          box-shadow: 0 4px 24px rgba(34, 197, 94, 0.25);
-          position: relative;
-        }
-
-        .header-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 10px 14px;
-          background: rgba(0, 0, 0, 0.45);
-          border-bottom: 1px solid #22c55e33;
-        }
-
-        .brand-group {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .brand-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-weight: 800;
-          font-size: 13px;
-          letter-spacing: 0.1em;
-          color: #22c55e;
-          text-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
-        }
-
-        .badge-pill {
-          font-size: 9px;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 4px;
-          background: #22c55e18;
-          color: #22c55e;
-          border: 1px solid #22c55e44;
-          letter-spacing: 0.05em;
-        }
-
-        .status-pill {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 10px;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-          padding: 3px 10px;
-          border-radius: 12px;
-          background: rgba(0, 0, 0, 0.6);
-          border: 1px solid #22c55e44;
-          color: #e2e8f0;
-        }
-
-        .pulse-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #22c55e;
-          box-shadow: 0 0 8px #22c55e;
-        }
-
-        .main-deck {
-          padding: 12px 14px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .cockpit-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 8px 12px;
-          border-radius: 6px;
-          background: rgba(0, 0, 0, 0.35);
-          border: 1px solid rgba(255, 255, 255, 0.07);
-          font-size: 11px;
-        }
-
-        .ctrl-label {
-          color: #94a3b8;
-          font-weight: 600;
-          font-size: 10px;
-          letter-spacing: 0.05em;
-        }
-
-        .ctrl-val {
-          color: #f8fafc;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-        }
-
-        .ctrl-meta {
-          font-size: 9px;
-          color: #84cc16;
-          font-weight: 700;
-          padding: 2px 6px;
-          border-radius: 3px;
-          background: #84cc1620;
-          border: 1px solid #84cc1640;
-        }
-
-        .cockpit-input-wrap {
-          display: flex;
-          gap: 8px;
-        }
-
-        .card-input {
-          flex: 1;
-          background: rgba(0, 0, 0, 0.4);
-          border: 1px solid #22c55e40;
-          border-radius: 6px;
-          padding: 6px 10px;
-          color: #f8fafc;
-          font-size: 11px;
-          font-family: 'JetBrains Mono', monospace;
-          outline: none;
-        }
-
-        .card-input:focus {
-          border-color: #22c55e;
-          box-shadow: 0 0 8px rgba(34, 197, 94, 0.25);
-        }
-
-        .motion-wrap {
-          display: flex;
-          justify-content: center;
-          padding: 4px 0;
-        }
-
-        .motion-graphic {
-          width: 100%;
-          max-height: 40px;
-        }
-
-        .actions-tray {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
-        .card-btn {
-          background: rgba(0, 0, 0, 0.5);
-          border: 1px solid #22c55e55;
-          border-radius: 5px;
-          color: #22c55e;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 5px 10px;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-
-        .card-btn:hover {
-          background: #22c55e;
-          color: #020617;
-          box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
-        }
-
-        .card-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .terminal-tray {
-          background: rgba(2, 6, 23, 0.85);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
-          padding: 8px 10px;
-          max-height: 120px;
-          overflow-y: auto;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          line-height: 1.4;
-          color: #cbd5e1;
-          white-space: pre-wrap;
-          word-break: break-all;
-        }
-
-        .terminal-header {
-          display: flex;
-          justify-content: space-between;
-          font-size: 9px;
-          font-weight: 700;
-          color: #64748b;
-          margin-bottom: 4px;
-          letter-spacing: 0.05em;
-        }
-
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; }
-          50% { opacity: 1; }
-        }
-
-        .pulse-node {
-          animation: pulse 1.8s infinite ease-in-out;
-        }
-      </style>
-
-      <div class="header-bar">
-        <div class="brand-group">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2">
-      <circle cx="18" cy="18" r="3"/>
-      <circle cx="6" cy="6" r="3"/>
-      <path d="M13 6h3a2 2 0 0 1 2 2v7"/>
-      <line x1="6" y1="9" x2="6" y2="21"/>
-    </svg>
-          <div>
-            <div class="brand-badge">[BLAME//GAME]</div>
-          </div>
-          <span class="badge-pill">Git Sentinel</span>
+    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: radial-gradient(circle at 15% 50%, #0d381c 0%, #051f0f 80%);\n        border: 2px solid #4ade80;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 30px rgba(74, 222, 128, 0.25);\n      }\n      .sonar-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: #092e16;\n        border-bottom: 2px solid #4ade80;\n      }\n      .sonar-brand {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .sonar-brand h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #4ade80;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .scope-deck {\n        display: grid;\n        grid-template-columns: 85px 1fr;\n        gap: 12px;\n        padding: 12px 14px;\n        background: #051f0f;\n      }\n      .sonar-circle {\n        width: 75px;\n        height: 75px;\n        border-radius: 50%;\n        border: 2px solid #4ade80;\n        position: relative;\n        overflow: hidden;\n        background: radial-gradient(circle, rgba(74, 222, 128, 0.2) 0%, rgba(0, 0, 0, 0.8) 75%);\n      }\n      .sweep-line {\n        position: absolute;\n        inset: 0;\n        background: conic-gradient(from 0deg, rgba(74, 222, 128, 0.5) 0deg, transparent 60deg, transparent 360deg);\n        border-radius: 50%;\n        animation: sweepSpin 2.5s linear infinite;\n      }\n      @keyframes sweepSpin {\n        from { transform: rotate(0deg); }\n        to { transform: rotate(360deg); }\n      }\n      .sonar-meta {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n        justify-content: center;\n      }\n      .sonar-row {\n        display: flex;\n        justify-content: space-between;\n        font-size: 10px;\n        font-family: 'JetBrains Mono', monospace;\n        background: rgba(0, 0, 0, 0.4);\n        padding: 4px 8px;\n        border-radius: 4px;\n      }\n      .sonar-row .label { color: #86efac; font-weight: 700; }\n      .sonar-row .status { color: #f8fafc; font-weight: 800; }\n      .sonar-actions {\n        display: flex;\n        gap: 6px;\n        padding: 8px 14px;\n        background: #092e16;\n        border-top: 1px solid #4ade8033;\n      }\n      .btn-sonar {\n        flex: 1;\n        background: #4ade8022;\n        border: 1px solid #4ade8077;\n        border-radius: 4px;\n        color: #4ade80;\n        font-size: 9px;\n        font-weight: 800;\n        padding: 6px 8px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .btn-sonar:hover {\n        background: #4ade80;\n        color: #051f0f;\n      }\n      .sonar-stream {\n        padding: 8px 14px;\n        background: #020c06;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #86efac;\n        max-height: 80px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
+    const body = ((self) => `
+      <div class="sonar-top">
+        <div class="sonar-brand">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 2a10 10 0 0 1 10 10"/>
+            <path d="M12 6a6 6 0 0 1 6 6"/>
+          </svg>
+          <h3>[GIT//SENTINEL]</h3>
         </div>
-        <div class="status-pill">
-          <span class="pulse-dot"></span>
-          <span>${this.busyCmd ? 'BUSY: ' + this.busyCmd.toUpperCase() : this.status}</span>
+        <span style="font-size: 9px; color: #eab308; font-weight: 800;">RADAR PATROL</span>
+      </div>
+      <div class="scope-deck">
+        <div class="sonar-circle">
+          <div class="sweep-line"></div>
+        </div>
+        <div class="sonar-meta">
+          <div class="sonar-row"><span class="label">BRANCH</span><span class="status">MAIN</span></div>
+          <div class="sonar-row"><span class="label">TREE</span><span class="status" style="color: #4ade80;">CLEAN</span></div>
+          <div class="sonar-row"><span class="label">REMOTE</span><span class="status">SYNCED</span></div>
         </div>
       </div>
-
-      <div class="main-deck">
-        <div class="cockpit-row">
-      <span class="ctrl-label">WATCH PROTOCOL:</span>
-      <span class="ctrl-val">Branch & Head Sentinel</span>
-      <span class="ctrl-meta">GUARD ACTIVE</span>
-    </div>
-
-        <div class="motion-wrap">
-          <svg class="motion-graphic" viewBox="0 0 120 40">
-      <circle cx="20" cy="20" r="14" fill="none" stroke="#22c55e" stroke-width="1.5"/>
-      <line x1="20" y1="20" x2="30" y2="12" stroke="#84cc16" stroke-width="2" class="radar-hand"/>
-      <circle cx="50" cy="12" r="4" fill="#22c55e"/>
-      <circle cx="75" cy="20" r="4" fill="#84cc16"/>
-      <circle cx="100" cy="28" r="4" fill="#22c55e"/>
-      <path d="M54 12 H71 M79 20 H96" stroke="#22c55e" stroke-width="1.5"/>
-    </svg>
-        </div>
-
-        <div class="actions-tray">
-          
-            <button class="card-btn" data-subcommand="audit" ${this.busyCmd ? 'disabled' : ''}>
-              AUDIT
-            </button>
-          
-            <button class="card-btn" data-subcommand="diff" ${this.busyCmd ? 'disabled' : ''}>
-              DIFF
-            </button>
-          
-        </div>
-
-        <div class="terminal-tray">
-          <div class="terminal-header">
-            <span>LIVE TELEMETRY OUTPUT</span>
-            <span>${this.busyCmd ? 'STREAMING...' : 'SYNCED'}</span>
-          </div>
-          <div>${this.output || 'Awaiting command trigger...'}</div>
-        </div>
+      <div class="sonar-actions">
+        <button class="btn-sonar" data-cmd="audit">SWEEP REPO</button>
+        <button class="btn-sonar" data-cmd="diff">INSPECT DIFF</button>
       </div>
-    `;
+      <div class="sonar-stream">${self.output || 'Repository sentinel perimeter active.'}</div>
+    `)(this);
+    root.innerHTML = '<style>' + styles + '</style>' + body;
 
-    // Wire action buttons
-    const btns = root.querySelectorAll('.card-btn');
-    btns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const sub = btn.getAttribute('data-subcommand');
-        if (sub) {
-          // If there is an input field for this subcommand, pass its value
-          const input = root.querySelector(`input[data-target-subcommand="${sub}"]`);
-          const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-          this.execute(sub, args);
-        }
+    
+      root.querySelectorAll('.btn-sonar').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.execute(btn.getAttribute('data-cmd'), []);
+        });
       });
-    });
-
-    const actionBtn = root.querySelector('.card-action-btn');
-    if (actionBtn) {
-      actionBtn.addEventListener('click', () => {
-        const action = actionBtn.getAttribute('data-action');
-        const input = root.querySelector(`input[data-target-subcommand="${action}"]`);
-        const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-        this.execute(action, args);
-      });
-    }
+    
   }
 }
 

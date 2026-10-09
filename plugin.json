@@ -98,11 +98,11 @@
     ]
   },
   "branding": {
-    "name": "Blame Game",
-    "wordmark": "[BLAME//GAME]",
-    "color": "#22c55e",
-    "background": "#0f172a",
-    "accent": "#f97316",
+    "name": "Git Sentinel",
+    "wordmark": "[GIT//SENTINEL]",
+    "color": "#4ade80",
+    "background": "#051f0f",
+    "accent": "#eab308",
     "badge": "Tree Guard"
   }
 }
