@@ -1,87 +1,275 @@
-// Git Sentinel — Bespoke Integration Console
-// Real functional Web Component connected via host.run to underlying CLI
+/**
+ * Git Hygiene — Repository Hygiene & Branch Integrity
+ * Bespoke Animated Web Component Card Face with Live Branch Pulse Rings.
+ *
+ * Zero emojis, authentic commercial brand identity, touch-first ergonomics (>=44px).
+ */
 
 export class GitSentinelCard extends HTMLElement {
   constructor() {
     super();
-    this.status = 'READY';
-    this.output = '';
-    this.busyCmd = null;
-    this.lastData = null;
+    this.status = 'Ready';
+    this.executing = false;
   }
 
   connectedCallback() {
+    this.attachShadow({ mode: 'open' });
     this.render();
-    if (this.host && typeof this.host.run === 'function') {
-      this.execute('audit', []);
+    this.initPulseAnimation();
+  }
+
+  async execute(action, args = []) {
+    const out = this.shadowRoot.querySelector('#card-out');
+    const badge = this.shadowRoot.querySelector('#status-badge');
+    if (out) out.textContent = `[SENTINEL AUDITOR] Scanning ${action.toUpperCase()}...`;
+    if (badge) badge.textContent = 'SCANNING';
+    this.executing = true;
+
+    try {
+      const res = await this.host?.run(action, args);
+      let text = '';
+      if (typeof res === 'object') {
+        text = res.output || JSON.stringify(res, null, 2);
+      } else {
+        text = String(res || 'Audit completed without output.');
+      }
+      if (out) out.textContent = text.trim();
+      if (badge) badge.textContent = 'SECURE';
+    } catch (err) {
+      if (out) out.textContent = `[SENTINEL ALERT] ${err.message}`;
+      if (badge) badge.textContent = 'ALERT';
+    } finally {
+      this.executing = false;
     }
   }
 
-  async execute(subcommand, args = []) {
-    if (!this.host) {
-      this.output = 'Host interface unavailable in current context';
-      this.render();
-      return;
-    }
+  initPulseAnimation() {
+    const canvas = this.shadowRoot.querySelector('#sentinel-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    this.busyCmd = subcommand;
-    this.status = 'BUSY';
-    this.render();
+    let ringR1 = 4;
+    let ringR2 = 14;
+    let ringR3 = 24;
 
-    try {
-      const res = await this.host.run(subcommand, args);
-      this.lastData = res;
-      this.status = 'ONLINE';
-      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    } catch (err) {
-      this.status = 'ERROR';
-      this.output = err.message || 'Operation failed';
-    } finally {
-      this.busyCmd = null;
-      this.render();
-    }
+    const draw = () => {
+      if (!this.isConnected) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const maxR = 30;
+
+      // Draw branch spine
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 80, cy);
+      ctx.lineTo(cx + 80, cy);
+      ctx.stroke();
+
+      // Branch forks
+      ctx.beginPath();
+      ctx.moveTo(cx - 30, cy);
+      ctx.lineTo(cx - 10, cy - 14);
+      ctx.lineTo(cx + 40, cy - 14);
+      ctx.stroke();
+
+      // Draw pulse rings from head
+      const drawRing = (r) => {
+        const alpha = Math.max(0, 1 - (r / maxR));
+        ctx.strokeStyle = this.executing ? `rgba(52, 211, 153, ${alpha})` : `rgba(16, 185, 129, ${alpha})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+
+      drawRing(ringR1);
+      drawRing(ringR2);
+      drawRing(ringR3);
+
+      // Core commit node
+      ctx.fillStyle = '#34d399';
+      ctx.shadowColor = '#34d399';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      const speed = this.executing ? 0.8 : 0.35;
+      ringR1 = (ringR1 + speed) % maxR;
+      ringR2 = (ringR2 + speed) % maxR;
+      ringR3 = (ringR3 + speed) % maxR;
+
+      requestAnimationFrame(draw);
+    };
+
+    requestAnimationFrame(draw);
   }
 
   render() {
-    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: radial-gradient(circle at 15% 50%, #0d381c 0%, #051f0f 80%);\n        border: 2px solid #4ade80;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 30px rgba(74, 222, 128, 0.25);\n      }\n      .sonar-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: #092e16;\n        border-bottom: 2px solid #4ade80;\n      }\n      .sonar-brand {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .sonar-brand h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #4ade80;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .scope-deck {\n        display: grid;\n        grid-template-columns: 85px 1fr;\n        gap: 12px;\n        padding: 12px 14px;\n        background: #051f0f;\n      }\n      .sonar-circle {\n        width: 75px;\n        height: 75px;\n        border-radius: 50%;\n        border: 2px solid #4ade80;\n        position: relative;\n        overflow: hidden;\n        background: radial-gradient(circle, rgba(74, 222, 128, 0.2) 0%, rgba(0, 0, 0, 0.8) 75%);\n      }\n      .sweep-line {\n        position: absolute;\n        inset: 0;\n        background: conic-gradient(from 0deg, rgba(74, 222, 128, 0.5) 0deg, transparent 60deg, transparent 360deg);\n        border-radius: 50%;\n        animation: sweepSpin 2.5s linear infinite;\n      }\n      @keyframes sweepSpin {\n        from { transform: rotate(0deg); }\n        to { transform: rotate(360deg); }\n      }\n      .sonar-meta {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n        justify-content: center;\n      }\n      .sonar-row {\n        display: flex;\n        justify-content: space-between;\n        font-size: 10px;\n        font-family: 'JetBrains Mono', monospace;\n        background: rgba(0, 0, 0, 0.4);\n        padding: 4px 8px;\n        border-radius: 4px;\n      }\n      .sonar-row .label { color: #86efac; font-weight: 700; }\n      .sonar-row .status { color: #f8fafc; font-weight: 800; }\n      .sonar-actions {\n        display: flex;\n        gap: 6px;\n        padding: 8px 14px;\n        background: #092e16;\n        border-top: 1px solid #4ade8033;\n      }\n      .btn-sonar {\n        flex: 1;\n        background: #4ade8022;\n        border: 1px solid #4ade8077;\n        border-radius: 4px;\n        color: #4ade80;\n        font-size: 9px;\n        font-weight: 800;\n        padding: 6px 8px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .btn-sonar:hover {\n        background: #4ade80;\n        color: #051f0f;\n      }\n      .sonar-stream {\n        padding: 8px 14px;\n        background: #020c06;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #86efac;\n        max-height: 80px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
-    const body = ((self) => `
-      <div class="sonar-top">
-        <div class="sonar-brand">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="M12 2a10 10 0 0 1 10 10"/>
-            <path d="M12 6a6 6 0 0 1 6 6"/>
-          </svg>
-          <h3>[GIT//SENTINEL]</h3>
-        </div>
-        <span style="font-size: 9px; color: #eab308; font-weight: 800;">RADAR PATROL</span>
-      </div>
-      <div class="scope-deck">
-        <div class="sonar-circle">
-          <div class="sweep-line"></div>
-        </div>
-        <div class="sonar-meta">
-          <div class="sonar-row"><span class="label">BRANCH</span><span class="status">MAIN</span></div>
-          <div class="sonar-row"><span class="label">TREE</span><span class="status" style="color: #4ade80;">CLEAN</span></div>
-          <div class="sonar-row"><span class="label">REMOTE</span><span class="status">SYNCED</span></div>
-        </div>
-      </div>
-      <div class="sonar-actions">
-        <button class="btn-sonar" data-cmd="audit">SWEEP REPO</button>
-        <button class="btn-sonar" data-cmd="diff">INSPECT DIFF</button>
-      </div>
-      <div class="sonar-stream">${self.output || 'Repository sentinel perimeter active.'}</div>
-    `)(this);
-    root.innerHTML = '<style>' + styles + '</style>' + body;
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+          background: #061510;
+          color: #d1fae5;
+          border-radius: 8px;
+          border: 1px solid rgba(16, 185, 129, 0.35);
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+          padding: 18px;
+          box-sizing: border-box;
+          overflow: hidden;
+        }
+        .header {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          margin-bottom: 14px;
+        }
+        .brand-meta {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .title {
+          font-size: 16px;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          color: #a7f3d0;
+          margin: 0;
+        }
+        .subtitle {
+          font-size: 11px;
+          color: #10b981;
+          letter-spacing: 0.02em;
+          margin: 0;
+        }
+        .badge {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: #34d399;
+          background: rgba(16, 185, 129, 0.12);
+          border: 1px solid rgba(16, 185, 129, 0.3);
+          border-radius: 4px;
+          padding: 4px 8px;
+        }
+        .visual-display {
+          position: relative;
+          background: #020b08;
+          border: 1px solid rgba(16, 185, 129, 0.2);
+          border-radius: 6px;
+          margin-bottom: 14px;
+          overflow: hidden;
+        }
+        canvas {
+          display: block;
+          width: 100%;
+          height: 64px;
+        }
+        .telemetry-row {
+          display: flex;
+          justify-content: space-between;
+          padding: 6px 10px;
+          background: rgba(255, 255, 255, 0.03);
+          border-top: 1px solid rgba(16, 185, 129, 0.15);
+          font-family: monospace;
+          font-size: 11px;
+          color: #6ee7b7;
+        }
+        .actions-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+        .touch-btn {
+          min-height: 44px;
+          min-width: 44px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(16, 185, 129, 0.08);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+          color: #a7f3d0;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          text-transform: uppercase;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: background 0.15s ease, border-color 0.15s ease;
+          padding: 6px 8px;
+          text-align: center;
+        }
+        .touch-btn:hover {
+          background: rgba(16, 185, 129, 0.18);
+          border-color: rgba(16, 185, 129, 0.5);
+        }
+        .touch-btn:active {
+          transform: translateY(1px);
+        }
+        .output-box {
+          background: #010604;
+          border: 1px solid rgba(16, 185, 129, 0.2);
+          border-radius: 6px;
+          padding: 8px 10px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 11px;
+          line-height: 1.45;
+          color: #6ee7b7;
+          min-height: 48px;
+          max-height: 85px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+      </style>
 
-    
-      root.querySelectorAll('.btn-sonar').forEach(btn => {
-        btn.addEventListener('click', () => {
-          this.execute(btn.getAttribute('data-cmd'), []);
-        });
-      });
-    
+      <div class="header">
+        <div class="brand-meta">
+          <h2 class="title">Git Hygiene</h2>
+          <p class="subtitle">Repository Hygiene & Branch Integrity</p>
+        </div>
+        <div id="status-badge" class="badge">READY</div>
+      </div>
+
+      <div class="visual-display">
+        <canvas id="sentinel-canvas" width="340" height="64"></canvas>
+        <div class="telemetry-row">
+          <span>Worktree: Monitored</span>
+          <span>Upstream: Origin Tracking</span>
+        </div>
+      </div>
+
+      <div class="actions-grid">
+        <button id="btn-audit" class="touch-btn" type="button">Audit Status</button>
+        <button id="btn-diff" class="touch-btn" type="button">Working Diff</button>
+        <button id="btn-help" class="touch-btn" type="button">Help</button>
+      </div>
+
+      <div id="card-out" class="output-box">Worktree watcher armed. Dispatch audit to inspect repository status.</div>
+    `;
+
+    this.shadowRoot.querySelector('#btn-audit')?.addEventListener('click', () => {
+      this.execute('audit');
+    });
+    this.shadowRoot.querySelector('#btn-diff')?.addEventListener('click', () => {
+      this.execute('diff');
+    });
+    this.shadowRoot.querySelector('#btn-help')?.addEventListener('click', () => {
+      this.execute('help');
+    });
   }
 }
 

@@ -1,9 +1,9 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "git-sentinel",
-  "name": "Blame Game",
-  "version": "1.1.0",
-  "description": "Reports the state of the current git repository: branch, dirty files, unpushed commits and stashes.",
+  "name": "Git Hygiene",
+  "version": "1.2.0",
+  "description": "Worktree hygiene, branch inspection, unpushed commits, and stash tracker.",
   "author": "Total Recall",
   "license": "MIT",
   "use_cases": [
@@ -15,51 +15,33 @@
     "subcommands": [
       {
         "name": "audit",
-        "description": "Summarise branch, worktree, upstream and stash state (--json for machine output)"
+        "description": "Summarise branch, worktree, upstream and stash state (--json for machine output)",
+        "effect": "read"
       },
       {
         "name": "diff",
-        "description": "Show a diffstat of unstaged changes"
+        "description": "Show a diffstat of unstaged changes",
+        "effect": "read"
       }
     ]
   },
   "card_face": {
-    "skin": "winamp-classic",
-    "theme": "vibrant",
-    "headline": "Repository Hygiene & Worktree Watch",
-    "primary_color": "#84cc16",
-    "secondary_color": "#365314",
-    "accent_color": "#a3e635",
+    "skin": "copper-obsidian",
+    "theme": "copper",
+    "headline": "Worktree Hygiene & Repository Watch",
+    "primary_color": "#b45309",
+    "secondary_color": "#0c0a09",
+    "accent_color": "#f59e0b",
     "touch_layout": "comfortable",
     "interactive": true,
     "quick_actions": [
       {
         "subcommand": "audit",
-        "label": "AUDIT",
-        "icon": "⚙️"
+        "label": "AUDIT"
       },
       {
         "subcommand": "diff",
-        "label": "DIFF",
-        "icon": "⚙️"
-      }
-    ],
-    "metrics": [
-      {
-        "label": "KBPS",
-        "value": "320"
-      },
-      {
-        "label": "VER",
-        "value": "v1.1.0"
-      },
-      {
-        "label": "CH",
-        "value": "STEREO"
-      },
-      {
-        "label": "STATUS",
-        "value": "ONLINE"
+        "label": "DIFFSTAT"
       }
     ]
   },
@@ -70,7 +52,7 @@
         "kind": "card",
         "tag": "tr-git-sentinel-card",
         "module": "ui/card.js",
-        "description": "Git Sentinel Card Face"
+        "description": "Git Hygiene Repository Hygiene Card Face"
       }
     ]
   },
@@ -98,11 +80,14 @@
     ]
   },
   "branding": {
-    "name": "Git Sentinel",
-    "wordmark": "[GIT//SENTINEL]",
-    "color": "#4ade80",
-    "background": "#051f0f",
-    "accent": "#eab308",
-    "badge": "Tree Guard"
+    "name": "Git Hygiene",
+    "color": "#b45309",
+    "accent": "#f59e0b",
+    "badge": "Repository Hygiene",
+    "font": "space-grotesk"
+  },
+  "status": {
+    "command": "audit",
+    "refresh_seconds": 60
   }
 }

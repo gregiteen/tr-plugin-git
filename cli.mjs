@@ -171,13 +171,13 @@ function fmt(value, known) {
 
 function printAudit(r) {
   const unk = '\x1b[31munknown (command failed)\x1b[0m';
-  console.log('\n🛡️  Git Sentinel — Repository State\n');
+  console.log('\n  Git Hygiene — Repository State\n');
   const branchLabel = r.headState === 'detached' ? 'detached HEAD'
     : r.headState === 'unborn' ? `${r.branch} (no commits yet)` : fmt(r.branch, 'unknown');
   console.log(`  Active Branch:      \x1b[36m${branchLabel}\x1b[0m`);
   if (r.isClean === null) console.log(`  Worktree State:     ${unk}`);
   else {
-    console.log(`  Worktree State:     ${r.isClean ? '\x1b[32mClean ✅\x1b[0m' : `\x1b[33mDirty (${r.totalDirty} modified/untracked files) ⚠️\x1b[0m`}`);
+    console.log(`  Worktree State:     ${r.isClean ? '\x1b[32mClean\x1b[0m' : `\x1b[33mDirty (${r.totalDirty} modified/untracked files)\x1b[0m`}`);
     if (!r.isClean) {
       console.log(`    - Staged files:   ${r.stagedFiles}`);
       console.log(`    - Unstaged files: ${r.unstagedFiles}`);
@@ -189,7 +189,7 @@ function printAudit(r) {
   switch (r.upstreamStatus) {
     case 'tracking':
       upstreamLine = r.unpushedCommits === 0 && r.behindCommits === 0
-        ? `Up to date with ${r.upstream} ✅`
+        ? `Up to date with ${r.upstream}`
         : `\x1b[33m${r.unpushedCommits} ahead, ${r.behindCommits} behind ${r.upstream}\x1b[0m`;
       break;
     case 'none': upstreamLine = 'No upstream configured (sync state unknown)'; break;
@@ -240,7 +240,7 @@ export async function run(argv = []) {
     }
     if (isJson) console.log(JSON.stringify({ ok: true, diffStat: diff.stdout.trimEnd(), timestamp: new Date().toISOString() }, null, 2));
     else {
-      console.log('\n🔍 Git Sentinel — Working Tree Changes:\n');
+      console.log('\n  Git Hygiene — Working Tree Changes:\n');
       console.log(diff.stdout.trimEnd() || '  No unstaged changes.\n');
     }
     return;
