@@ -1,0 +1,21 @@
+import { defineConfig } from 'vitest/config'
+
+/**
+ * Run this plugin's own specs only.
+ *
+ * `.agent/skills/total-recall/plugins/*` holds the brain's installed plugins,
+ * which include symlinks to other plugin repositories. Walking into them makes
+ * `npm test` collect another plugin's suite, which then fails for reasons that
+ * have nothing to do with this repository.
+ */
+export default defineConfig({
+  test: {
+    include: ['**/*.{test,spec}.{mjs,js,ts}'],
+    exclude: [
+      '**/node_modules/**',
+      '**/.agent/**',
+      '**/dist/**',
+      '**/bricks/**',
+    ],
+  },
+})
