@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e7d6d9f5ad05e775d8d7a617b438577c6eb899bf6866b191ada4796fae57ff31",
+  "claims": [
+    {
+      "id": "claim_bf4842ecc4f4440d964ce39cfd013511",
+      "statement": "OpenWiki is a structured documentation system designed to provide clear, organized, and easily navigable information for both human readers and automated tools.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:a769c3caa422d34d86ac75427c928c4614180c4480ccc2d9d049b42e0935ef72"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-05T02:30:16.819Z"
+  }
+}
