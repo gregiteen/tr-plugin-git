@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectAudit, parsePorcelainZ, run } from './cli.mjs';
+import { collectAudit, collectIdentity, parsePorcelainZ, run } from './cli.mjs';
 
 const gitEnv = {
   ...process.env,
@@ -25,6 +25,21 @@ describe('git-sentinel', () => {
     g(repo, 'init', '-q', '-b', 'main');
     g(repo, 'config', 'commit.gpgsign', 'false');
   });
+  it('flags a machine-derived email in config and in history', () => {
+    g(repo, 'config', 'user.name', 'A Person');
+    g(repo, 'config', 'user.email', 'someone@Their-Mac.local');
+    fs.writeFileSync(path.join(repo, 'a'), '1');
+    g(repo, 'add', 'a');
+    execFileSync('git', ['commit', '-qm', 'one'], { cwd: repo, stdio: 'ignore', env: { ...process.env, GIT_AUTHOR_EMAIL: 'someone@Their-Mac.local', GIT_COMMITTER_EMAIL: 'someone@Their-Mac.local' } });
+    const r = collectIdentity(repo);
+    expect(r.ok).toBe(false);
+    expect(r.machineCommits).toBe(1);
+    expect(r.history[0]).toMatchObject({ email: 'someone@Their-Mac.local', commits: 1, machine: true });
+    g(repo, 'config', 'user.email', 'someone@example.com');
+    expect(collectIdentity(repo).ok).toBe(true);
+    expect(collectIdentity(repo).machineCommits).toBe(1);
+  });
+
   afterEach(() => {
     process.chdir(origCwd);
     process.exitCode = origExit;
@@ -152,5 +167,48 @@ describe('git-sentinel', () => {
     await run(['node', 'tr', 'git-sentinel', 'bogus']);
     expect(process.exitCode).toBe(2);
     expect(err).toHaveBeenCalled();
+  });
+
+  it('returns the actual staged, unstaged and base-relative patches and rejects invalid input', async () => {
+    commit();
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'staged\n');
+    g(repo, 'add', 'a.txt');
+    fs.writeFileSync(path.join(repo, 'a.txt'), 'working\n');
+    process.chdir(repo);
+    const out = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const read = async (...args) => {
+      process.exitCode = 0;
+      await run(['node', 'tr', 'git-sentinel', 'diff', ...args, '--json']);
+      return JSON.parse(out.mock.calls.at(-1)[0]);
+    };
+    expect((await read('--patch')).patch).toMatch(/-staged\n\+working/);
+    expect((await read('--patch', '--cached')).patch).toMatch(/-x\n\+staged/);
+    expect((await read('--patch', '--base', 'main')).patch).toMatch(/-x\n\+working/);
+    expect((await read('--patch', '--base', 'missing')).ok).toBe(false);
+    expect(process.exitCode).toBe(1);
+    expect((await read('--misspelled')).ok).toBe(false);
+    expect(process.exitCode).toBe(2);
+  });
+
+  it('creates and lists a registered linked worktree and refuses dirty or foreign removal', async () => {
+    commit();
+    const tree = path.join(tmp, 'agent worktree');
+    process.chdir(repo);
+    const out = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const invoke = async (...args) => {
+      process.exitCode = 0;
+      await run(['node', 'tr', 'git-sentinel', ...args, '--json']);
+      return JSON.parse(out.mock.calls.at(-1)[0]);
+    };
+    const created = await invoke('worktree', 'create', tree, '--base', 'main');
+    expect(created).toMatchObject({ ok: true, detached: true, path: fs.realpathSync(tree) });
+    expect((await invoke('worktree-list')).worktrees).toEqual(expect.arrayContaining([expect.objectContaining({ path: created.path, detached: true })]));
+    fs.writeFileSync(path.join(tree, 'a.txt'), 'keep changes\n');
+    expect((await invoke('worktree-remove', tree)).ok).toBe(false);
+    expect(fs.readFileSync(path.join(tree, 'a.txt'), 'utf8')).toBe('keep changes\n');
+    expect((await invoke('worktree-remove', tmp, '--force')).ok).toBe(false);
+    expect((await invoke('worktree-remove', repo, '--force')).ok).toBe(false);
+    expect(await invoke('worktree-remove', tree, '--force')).toMatchObject({ ok: true, removed: true });
+    expect(fs.existsSync(tree)).toBe(false);
   });
 });

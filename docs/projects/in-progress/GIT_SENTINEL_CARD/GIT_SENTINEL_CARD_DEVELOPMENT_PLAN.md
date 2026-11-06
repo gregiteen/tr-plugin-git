@@ -1,0 +1,51 @@
+# GIT_SENTINEL_CARD — Development Plan
+
+> **Project Prefix**: `GIT_SENTINEL_CARD`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Antigravity
+> **Date**: 2026-10-25
+> **Audit Reference**: `docs/projects/in-progress/GIT_SENTINEL_CARD/GIT_SENTINEL_CARD_AUDIT.md`
+> **PRD Reference**: `docs/projects/in-progress/GIT_SENTINEL_CARD/GIT_SENTINEL_CARD_PRD.md`
+> **Architecture Reference**: `docs/projects/in-progress/GIT_SENTINEL_CARD/GIT_SENTINEL_CARD_ARCHITECTURE.md`
+
+---
+
+## 1. Overview
+This plan specifies the implementation steps required to standardize token declarations in `<tr-git-sentinel-card>`, eliminate validator warnings, and maintain test coverage.
+
+## 2. Work Breakdown
+
+### Phase 1: Tokenization Refactoring
+- **Task 1.1**: Update `:host` styling in `ui/card.js` to declare `--face-*` custom properties for all light and dark theme colors.
+- **Task 1.2**: Replace nested literal fallbacks with `--face-*-default` variables.
+- **Task 1.3**: Verify that all media queries and context selectors reference defined token variables.
+
+### Phase 2: Documentation & Testing
+- **Task 2.1**: Update `ui/DESIGN.md` with complete token documentation.
+- **Task 2.2**: Add `test/card-logic.test.mjs` verifying element registration and token consistency.
+- **Task 2.3**: Verify test execution via `npm test`.
+
+### Phase 3: Gate Enforcement
+- **Task 3.1**: Run `record.mjs` against `tr-plugin-git-sentinel`.
+- **Task 3.2**: Verify zero errors and zero card warnings.
+- **Task 3.3**: Update project tracker and action log.
+
+## 3. Risk Mitigation
+- **Contrast regression**: Verify color contrast in both light and dark display modes.
+- **Layout shift**: Maintain identical component box model and spacing rules.
+
+## Transferred from Total Recall core, 2026-11-05
+
+Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-launch-plan/ECOSYSTEM_HARNESS_INTEGRATION`. This repository owns this work (Greg, 2026-11-05); the core launch plan tracks only whether it gates launch.
+
+### Patch and worktree tooling
+1. Add `diff --patch`.
+2. Add `worktree list|create|remove`.
+3. Declare the operations in `plugin.json`, by hand.
+4. Add tests for patch extraction and the worktree lifecycle.
+
+## Git Sentinel CLI acceptance — 2026-11-05
+
+1. Extend the existing transferred work with unsupported-option and staged/base fixtures and distinct operation effects.
+2. Verify repository and linked-worktree lifecycle on the Mac mini, including dirty removal denial, unknown upstream and missing/failed Git. Run through the installed CLI before wiring new actions to the card.
+3. Correct both positional path declarations by hand. Verify installed help and the core bundled manifest check.
