@@ -5,7 +5,7 @@ description: A quick guide to navigating and using the OpenWiki system.
 tags: [guide, quickstart]
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-05T02:30:16.819Z
+    at: 2026-11-06T05:05:34.377Z
 sources:
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
