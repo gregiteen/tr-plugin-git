@@ -74,3 +74,9 @@ Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-laun
 **GS-R2.** Audit distinguishes tracked local upstream data, unavailable upstream, command failure and observed clean state. Worktree removal requires validated repository ownership and explicit handling of dirty state.
 
 **GS-R3 (GS-B03).** The worktree commands declare the required path operand and pass plugin validation in both the shared installation and bundled source.
+
+## GS-UI · Repository Home and SSSS operation blocks
+
+- Publish an authenticated native Home for repository audit, diff stats, and registered worktrees. Distinguish unknown upstream counts from measured zero.
+- Require explicit confirmation naming the destination for creation and the registered path for removal. Keep Git's dirty removal guard in the Home workflow.
+- Provide a root design and a semantic SSSS block with actual output bindings for each declared operation. Retire the legacy card.

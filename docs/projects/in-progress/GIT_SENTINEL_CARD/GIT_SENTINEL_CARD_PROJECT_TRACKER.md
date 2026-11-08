@@ -78,3 +78,14 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | 2026-11-05T23:41Z | Codex | Audited required path operands after the shared brain move | Both manifests omit `positional: true` for the two worktree path arguments. | [GS-B03](GIT_SENTINEL_CARD_AUDIT.md) |
 | 2026-11-05T23:44Z | Codex | Added both positional declarations to the owner and bundled manifests | The owner suite passed 13 of 13. The core bundled manifest check and installed home CLI help for both commands passed. | `plugin.json`, `src/core/plugin-loader.spec.mjs` in Total Recall |
 | 2026-11-05T23:48:21Z | Codex | Implemented native patch, staged and base-relative diffs and scoped linked worktree actions. Verified real Git porcelain, dirty refusal and main/foreign protection. | Git Sentinel 1.1.4, disposable Mac mini `npm test` exit 0. 13 Vitest tests passed. Remote freshness and live host acceptance remain open. | `cli.mjs`, `cli.spec.mjs` |
+
+## GS-UI · Repository Home and SSSS operation blocks
+
+- [x] Package native Home and root design with explicit worktree confirmations.
+- [x] Cover all seven operations with owner SSSS blocks.
+- [x] Verify owner tests, contracts, package, and browser workflows in a disposable repository.
+
+| Timestamp (UTC) | Agent | Action | Outcome | Evidence |
+| --- | --- | --- | --- | --- |
+| 2026-11-08T09:30Z | Codex | GS-UI owner verification | 13 owner tests and 15 candidate manifest and Home checks passed. Seven blocks cover all operations with 24 data bindings. The offline package contains the design, Home, and every block. | `npm test`, `record.mjs . --manifest --home`, `total-recall ssss validate`, `npm pack --dry-run --offline` |
+| 2026-11-08T09:30Z | Codex | GS-UI native workflow | At 380 pixels, sandboxed Chrome read real audit and diff stats from a disposable repository. Cancelled actions sent zero write requests. Confirmed creation produced a detached checkout. Git refused dirty removal and preserved the changed file. Clean removal succeeded and preserved the main checkout. A design token revision applied in place. | [Repository ledger](../../../../ui/home.js), [Audit block](../../../../ui/chunks/repository-ledger.md) |

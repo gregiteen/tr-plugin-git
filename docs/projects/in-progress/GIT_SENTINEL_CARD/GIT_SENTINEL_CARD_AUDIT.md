@@ -117,3 +117,9 @@ Current Mac mini baseline from a disposable copy of the working source (base `c9
 Reviewed the official [Git status](https://git-scm.com/docs/git-status), [Git diff](https://git-scm.com/docs/git-diff) and [Git worktree](https://git-scm.com/docs/git-worktree) contracts on November 5.
 
 **GS-B03 (P1).** Total Recall's bundled plugin validation rejected `worktree-create` and `worktree-remove`. Their CLI takes a required path operand, but both manifest arguments lack the positional declaration. The shared installation links this owner checkout. [Total Recall plugin schema](https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json)
+
+## GS-UI · Repository Home and SSSS operation blocks
+
+The current owner declares seven operations, including separate effects for listing, creation, and removal. The retired card reads audit and diff but omits worktree inventory and actions. The Mac mini owner CLI returned a detached audit, a working-tree diff stat, two registered worktrees, and an identity audit. Ahead and behind compare against the local upstream ref. Git lists the main worktree first. The owner rejects current, main, and foreign removals, and Git requires force for dirty linked worktrees. [Git worktree](https://git-scm.com/docs/git-worktree), [Git diff](https://git-scm.com/docs/git-diff)
+
+The first Chrome preview reached the audit and register but clipped lower controls in its test viewport. The candidate sandbox disallows form navigation, so use explicit buttons and the command bridge for the Home interactions.
