@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "runId": "33f8233c-5e81-48e9-a375-03c27937a9dc",
+  "mode": "update",
+  "phase": "generating",
+  "startedAt": "2026-11-09T19:00:21.953Z",
+  "language": "en",
+  "languageChanged": false,
+  "requiredRewritePages": [],
+  "initialPages": [
+    "/openwiki/quickstart.md"
+  ],
+  "sourceFingerprint": "sha256:cc0b84d9d341bcb38867e6b3f01544a432ad787ffa128fad8accfe292e0fc551",
+  "targetGitHead": "aa9a9d6fd99fc81f2f1d454a2ebdfe0482be6bde",
+  "actor": {
+    "producerActor": "openwiki/0.7.3",
+    "metadataModel": "deepseek/deepseek-chat"
+  },
+  "previousLastUpdate": {
+    "updatedAt": "2026-11-08T04:01:35.219Z",
+    "command": "update",
+    "gitHead": "e46c671243b09c0a2e17ccfc5077819817ec001c",
+    "model": "deepseek/deepseek-chat",
+    "status": "complete",
+    "language": "en"
+  },
+  "baseGitHead": "e46c671243b09c0a2e17ccfc5077819817ec001c",
+  "beforeContentSnapshot": "625be87a41f4270d65d0c1519720170c23a8eaad77dda6b187d869b60d5495a5",
+  "preparedWiki": {
+    "generatedProvenance": [
+      {
+        "page": "/openwiki/quickstart.md",
+        "bodyHash": "35b9585cd8b3a2ad8f21893c766b8c66eecaefb63f3da725f85a5662881d43af",
+        "generated": {
+          "by": "openwiki/0.7.3",
+          "at": "2026-11-05T02:30:16.819Z"
+        }
+      }
+    ]
+  },
+  "plan": {
+    "pages": [
+      {
+        "id": "3455cd9e-5bb1-47e1-a1d5-c90a65982107",
+        "path": "/openwiki/architecture/git-sentinel.md",
+        "title": "Git Sentinel Architecture",
+        "purpose": "High-level architectural overview of Git Sentinel components and interactions",
+        "seedPaths": [
+          "docs/projects/archived/GIT_SENTINEL_CARD/GIT_SENTINEL_CARD_ARCHITECTURE.md",
+          "docs/projects/in-progress/GIT_PLUGIN/GIT_PLUGIN_ARCHITECTURE.md"
+        ],
+        "relatedPages": [
+          "/openwiki/concepts/git-hygiene.md",
+          "/openwiki/quickstart.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "3b024e63-2755-4fa9-a373-c09ec26d2637",
+        "path": "/openwiki/concepts/git-hygiene.md",
+        "title": "Git Hygiene Concepts",
+        "purpose": "Explanation of key concepts around Git repository hygiene and maintenance",
+        "seedPaths": [
+          "docs/in-progress/GIT_PLUGIN/GIT_PLUGIN_PRD.md",
+          "docs/projects/archived/GIT_SENTINEL_CARD/GIT_SENTINEL_CARD_PRD.md"
+        ],
+        "relatedPages": [
+          "/openwiki/workflows/commit-hygiene.md",
+          "/openwiki/workflows/repository-audit.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "3cbbbbfe-9a1a-493c-a028-646d2cafd4a6",
+        "path": "/openwiki/workflows/commit-hygiene.md",
+        "title": "Commit Hygiene Workflow",
+        "purpose": "Workflow for maintaining clean commits using Git Sentinel",
+        "seedPaths": [
+          "cli.mjs",
+          "plugin.json"
+        ],
+        "relatedPages": [
+          "/openwiki/concepts/git-hygiene.md",
+          "/openwiki/workflows/repository-audit.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "1edfc26d-1f9f-4904-9847-dfa2d81260f5",
+        "path": "/openwiki/workflows/repository-audit.md",
+        "title": "Repository Audit Workflow",
+        "purpose": "Step-by-step guide for using Git Sentinel to audit repository state",
+        "seedPaths": [
+          "cli.mjs",
+          "docs/projects/in-progress/GIT_PLUGIN/GIT_PLUGIN_AUDIT.md"
+        ],
+        "relatedPages": [
+          "/openwiki/concepts/git-hygiene.md",
+          "/openwiki/workflows/commit-hygiene.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "4afc1497-f1d6-4cc6-97a3-b31fa9fd69ef",
+        "path": "/openwiki/quickstart.md",
+        "title": "Git Sentinel Quickstart",
+        "purpose": "Introduction and task-oriented navigation guide for Git Sentinel",
+        "seedPaths": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "INSTRUCTIONS.md",
+          "README.md"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/git-sentinel.md",
+          "/openwiki/workflows/commit-hygiene.md",
+          "/openwiki/workflows/repository-audit.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      }
+    ],
+    "deletePages": []
+  }
+}

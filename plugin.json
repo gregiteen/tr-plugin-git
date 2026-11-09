@@ -50,6 +50,9 @@
           { "name": "paths", "type": "string", "label": "Paths to stage", "positional": true }
         ]
       },
+      { "name": "push", "description": "Push with git's own push and the caller's arguments unchanged; hooks run and git's exit status is returned", "effect": "write", "args": [
+        { "name": "args", "type": "string", "label": "git push arguments", "positional": true }
+      ] },
       { "name": "worktree-list", "description": "Read registered worktrees for the current repository", "effect": "read" },
       { "name": "worktree-create", "description": "Create a detached worktree at a specified path and base ref", "effect": "write", "args": [
         { "name": "path", "type": "string", "label": "Worktree path", "required": true, "positional": true },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -241,7 +241,8 @@ function usage() {
   return `Usage: total-recall git-sentinel [operation] [--json]
   audit | identity
   diff [--patch] [--cached] [--base <ref>]
-  commit --message <text> [--all | <path>...]   (checks identity and conflicts; never pushes)
+  commit --message <text> [--all | <path>...]   (checks identity and conflicts)
+  push [git push arguments]                     (git's own push, arguments unchanged)
   worktree list
   worktree create <path> [--base <ref>]
   worktree remove <path> [--force]
@@ -331,25 +332,44 @@ function printAudit(r) {
   console.log(`  Head Commit:        ${fmt(r.lastCommit, unk)}\n`);
 }
 
+/**
+ * Plugin operations: audit, identity, help, the checked commit, the hyphenated worktree-* operations
+ * and `diff` with --json or --base (the card's diff). Everything else is git's own CLI.
+ * `commit` stays a plugin operation only in its checked form (-m/--message, -a/--all, paths).
+ * Any other git commit flag (--amend, --fixup, -S and the rest) goes to git's own commit.
+ */
+export function isPassthrough(args) {
+  const [first] = args;
+  if (first === undefined) return false;
+  if (first.startsWith('-')) return !['--json', '--help', '-h'].includes(first);
+  if (['audit', 'identity', 'worktree-list', 'worktree-create', 'worktree-remove'].includes(first)) return false;
+  if (first === 'diff') return !args.includes('--json') && !args.some(a => a === '--base' || a.startsWith('--base='));
+  if (first === 'commit') return !args.slice(1).every((a, i, all) => ['-m', '--message', '-a', '--all', '--json'].includes(a) || ['-m', '--message'].includes(all[i - 1]) || !a.startsWith('-'));
+  return true;
+}
+
 export async function run(argv = []) {
   // argv: ["node", "total-recall", "git-sentinel", "<subcommand>", ...flags]
   // Never process.exit(): a host running this in-process would be stopped too.
   const clean = Array.isArray(argv) ? argv.slice(3) : [];
+  // The whole git CLI: every command that is not a plugin operation runs git itself, with the
+  // caller's arguments unchanged, git's own hooks, output and exit status.
+  if (isPassthrough(clean)) {
+    const ran = spawnSync('git', clean, { cwd: process.cwd(), stdio: 'inherit', env: process.env });
+    if (ran.error) console.error(`git could not start: ${ran.error.message}`);
+    process.exitCode = ran.status ?? 1;
+    return;
+  }
   const isJson = clean.includes('--json');
   const wantsHelp = clean.includes('--help') || clean.includes('-h');
   let [action = 'audit', ...args] = clean.filter(arg => arg !== '--json');
-  if (action === 'worktree') {
-    const [verb = 'list', ...rest] = args;
-    action = `worktree-${verb}`;
-    args = rest;
-  }
   const fail = (message, code = 1, extra = {}) => {
     process.exitCode = code;
     if (isJson) console.log(JSON.stringify({ ok: false, error: message, ...extra }, null, 2));
     else console.error(message);
   };
 
-  if (wantsHelp || action === 'help') {
+  if (wantsHelp) {
     console.log(usage());
     return;
   }
