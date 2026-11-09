@@ -343,6 +343,7 @@ function printAudit(r) {
  * - `operations`: { <name>: { summary, usage, run(args, ctx) } }; `run` returns an exit status.
  * - `guards`: [{ name, before(args, ctx) }] run before git's own commands, in file order. `before`
  *   returns nothing to allow, `{ args }` to rewrite the arguments, or `{ refuse: <message> }`.
+ *   An optional `after(args, ctx, status)` runs after git finishes; its failure is reported, never fatal.
  * `ctx` is { cwd, env, json, git(args) -> spawnSync result with captured output }.
  * Help is built from this registry, so every operation is in `--help`.
  */
@@ -411,6 +412,11 @@ export async function run(argv = []) {
     const ran = spawnSync('git', args, { cwd: cwd0, stdio: 'inherit', env: process.env });
     if (ran.error) console.error(`git could not start: ${ran.error.message}`);
     process.exitCode = ran.status ?? 1;
+    for (const guard of registry.guards) {
+      if (!guard.after) continue;
+      try { await guard.after(args, context(cwd0, false), process.exitCode); }
+      catch (error) { console.error(`${guard.name} after git ${args[0]}: ${error.message}`); }
+    }
     return;
   }
   const isJson = clean.includes('--json');
