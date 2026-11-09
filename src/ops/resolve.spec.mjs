@@ -1,0 +1,54 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fixture } from '../lib/spec-support.mjs';
+import { operations } from './resolve.mjs';
+
+describe('resolve', () => {
+  let f;
+  beforeEach(() => {
+    f = fixture(); f.commit(); f.g('checkout', '-qb', 'side');
+    f.commit('R18 Their intent\n\nDecision: Use theirs', 'a.txt', 'theirs\n');
+    f.g('checkout', '-q', 'main');
+    f.commit('R18 Our intent', 'a.txt', 'ours\n');
+    expect(f.git(['merge', 'side']).status).not.toBe(0);
+    f.set({ 'decision run': { body: { ok: true, act: true, answers: { resolution: { choice: 'theirs', confidence: 0.95, act: true } } } } });
+  });
+  afterEach(() => f.cleanup());
+  it('uses both intents and leaves a preview unchanged until --apply', async () => {
+    const before = fs.readFileSync(path.join(f.cwd, 'a.txt'), 'utf8');
+    expect(await operations.resolve.run([], f.ctx)).toBe(0);
+    expect(f.result()).toMatchObject({ applied: false, proposals: [{ file: 'a.txt', choice: 'theirs', content: 'theirs\n' }] });
+    expect(fs.readFileSync(path.join(f.cwd, 'a.txt'), 'utf8')).toBe(before);
+    const request = f.readCalls()[0];
+    const state = JSON.parse(request[request.indexOf('--state') + 1]);
+    expect(state.intents.ours.message).toContain('Our intent');
+    expect(state.intents.theirs.decisions).toContain('Use theirs');
+    expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(0);
+    expect(fs.readFileSync(path.join(f.cwd, 'a.txt'), 'utf8')).toBe('theirs\n');
+    expect(f.g('ls-files', '--unmerged')).toBe('');
+  });
+  it('does not apply abstained or malformed decisions', async () => {
+    f.set({ 'decision run': { body: { ok: true, act: false, answers: { resolution: { choice: 'ours', confidence: 1 } } } } });
+    expect(await operations.resolve.run([], f.ctx)).toBe(0);
+    expect(f.result().proposals[0].choice).toBe('manual');
+    expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(1);
+    expect(f.g('ls-files', '--unmerged')).not.toBe('');
+    f.set({ 'decision run': { body: 'bad json' } });
+    expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(1);
+  });
+  it('refuses a changed file after a decision and preserves the new edit', async () => {
+    // The decision stub cannot mutate application state. Inject the concurrent edit
+    // at the second content read, after the decision returns.
+    const original = fs.readFileSync;
+    const target = path.join(f.cwd, 'a.txt');
+    let reads = 0;
+    const { vi } = await import('vitest');
+    vi.spyOn(fs, 'readFileSync').mockImplementation((file, ...rest) => {
+      if (file === target && ++reads === 2) fs.writeFileSync(target, 'concurrent edit\n');
+      return original(file, ...rest);
+    });
+    expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(1);
+    expect(original(target, 'utf8')).toBe('concurrent edit\n');
+  });
+});

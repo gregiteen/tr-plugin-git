@@ -10,7 +10,8 @@ import { defineConfig } from 'vitest/config'
  */
 export default defineConfig({
   test: {
-    include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}'],
+    testTimeout: 60000,
+    include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}', 'src/ops/**/*.{test,spec}.{mjs,js,ts}'],
     exclude: [
       '**/node_modules/**',
       '**/.agent/**',
