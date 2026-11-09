@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { emit, jsonResult, stateStore, tr } from '../lib/runtime.mjs';
 
-export const HELPER = '!total-recall git-sentinel credential-helper';
+export const HELPER = '!total-recall git credential-helper';
 const DEFAULT_MAP = { 'github.com': 'github_token' };
 
 function hostName(value) {

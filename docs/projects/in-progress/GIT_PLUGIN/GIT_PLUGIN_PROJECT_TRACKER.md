@@ -9,10 +9,10 @@
 
 ## Phase 1
 - [x] P1.1 Commit as checked passthrough (A-003, R4). Module complete; 13 module specs pass. Protected dispatcher and legacy-spec blockers remain below.
-- [ ] P1.2 Passthrough of every git command (A-102, R2)
+- [x] P1.2 Passthrough of every git command (A-102, R2)
 - [x] P1.3 Sign-in through the auth store (A-103, A-105, R5). Module complete; 21 module specs pass. Live node checks remain P1.7.
 - [x] P1.4 Git CLI metadata and updates on every node (A-104, R6, R7). Module complete; 13 module specs pass. Manifest task and live node checks await manual integration and P1.7.
-- [ ] P1.5 Gate claims all raw git (R3)
+- [x] P1.5 Gate claims all raw git (R3)
 - [ ] P1.6 Rename to `git` (A-101, R1)
 - [ ] P1.7 Roll out to every node and verify; redo the ssss-projects commit check through the plugin
 
@@ -84,3 +84,4 @@ Phase 3 module specs pass. The project remains in progress until the full suite 
 - `2026-11-09T19:37Z` — Codex, Phase 2. Added five feature modules, adjacent specs, a shared adapter, fixture service commands and test setup. Extended Vitest discovery. Initial run found a fixture package export error; fixed package-root resolution. The next run found the protected commit help conflict and macOS path aliases. Kept the shared CLI unchanged, exported a checked-commit adapter, and fixed fixture paths. The suite passed 50 tests.
 - `2026-11-09T19:42Z` — Codex, Phase 2. Added private prospective indexes for commit flags and paths, stale-lease rejection, value-safe argument parsing, conservative registry validation and a real CLI guard spec. Undo saves untracked and ignored files, pins snapshot objects and restores the stash stack. Visibility stores only a URL fingerprint. The focused run passed 34 tests after fixing a prefixed-command fixture stub. No real credential or machine configuration changed.
 - `2026-11-09T19:45Z` — Codex, Phase 2. Final npx vitest run: 7 files, 57 tests passed, exit 0, 41.42 seconds. total-recall git-sentinel diff --check passed. Added GIT_PLUGIN_PHASE2_REPORT.md with manifest entries, README sections, source references and checked-commit/package integration limits. Ticked only Phase 2 module items. The shared host integration remains open. Updated the requested absolute owner tracker without changing other agents' records. No commit or push was made. No owned test process remains running.
+- `2026-11-09T22:30Z` — Claude Code (Opus 5.5), Mac mini. Merged the Phase 1, 2 and 3 jobs. Integration: guards run before plugin operations; `-h` on a shared name is git's usage; `bundle` renamed `handoff`; old built-in commit and its specs removed (R4 replaces them); Phase 2 adapter removed; Phase 3 fixture runs this checkout and uses plain git for setup. Renamed in this repository to `git` (P1.6 owner half), manifest written by hand (all operations, single raw-git gate, daily `cli update` task), README rewritten, `src/` published. `npx vitest run` 124/124. Open: core half of the rename, P1.7 rollout, R13–R19 live checks.

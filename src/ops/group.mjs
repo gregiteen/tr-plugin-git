@@ -102,7 +102,7 @@ export const operations = {
             }
           }
           const message = `Update ${group.files.join(', ')}\n\nAgent-Session: ${group.session}\n`;
-          const result = tr({ ...ctx, env }, ['git-sentinel', 'commit', '--file=-'], { input: message });
+          const result = tr({ ...ctx, env }, ['git', 'commit', '--file=-'], { input: message });
           if (result.status !== 0 || result.error) throw new Error(`Session ${group.session} could not commit. Completed groups: ${completed.join(', ') || 'none'}`);
           completed.push(group.session);
         }

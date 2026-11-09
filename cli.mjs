@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 const GIT_TIMEOUT_MS = 15000;
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
-const VERBS = ['audit', 'diff', 'identity', 'commit', 'worktree-list', 'worktree-create', 'worktree-remove', 'help'];
+const VERBS = ['audit', 'diff', 'identity', 'worktree-list', 'worktree-create', 'worktree-remove'];
 
 /**
  * Run git without throwing. Never trims stdout (porcelain rows begin with
@@ -198,33 +198,6 @@ export function collectIdentity(cwd = process.cwd()) {
   return { name, email, ok: findings.length === 0, findings, history, machineCommits };
 }
 
-/**
- * Commit with the hygiene checks raw git skips. Refuses a missing or machine-derived
- * identity, unresolved conflicts and an empty commit. Stages everything (`all`) or the
- * named paths, runs the repository's own hooks, and never pushes.
- */
-export function commitChanges({ message, all = false, paths = [] }, cwd = process.cwd()) {
-  if (typeof message !== 'string' || !message.trim()) throw new Error('Supply a commit message with --message');
-  if (all && paths.length) throw new Error('Use --all or name paths, not both');
-  const audit = collectAudit(cwd);
-  if (!audit.report) throw new Error(audit.error);
-  if (!audit.ok) throw new Error(`Repository state is unreadable (${audit.errors.join(', ')})`);
-  if (audit.report.headState === 'detached') throw new Error('Refusing to commit on a detached HEAD');
-  if (audit.report.conflictedFiles) throw new Error(`Refusing to commit with ${audit.report.conflictedFiles} unresolved conflict(s)`);
-  const identity = collectIdentity(cwd);
-  if (!identity.ok) throw new Error(`Refusing to commit: ${identity.findings.join('; ')}`);
-
-  if (all) gitResult(['add', '--all'], cwd);
-  else if (paths.length) gitResult(['add', '--all', '--', ...paths], cwd);
-  const staged = gitResult(['diff', '--cached', '--name-only', '-z'], cwd).split('\0').filter(Boolean);
-  if (!staged.length) throw new Error('Nothing is staged: pass --all or the paths to commit');
-
-  const result = git(['commit', '--file=-', '--cleanup=strip'], cwd, message);
-  if (!result.ok) throw new Error(result.stderr.trim() || result.stdout.trim() || 'git commit failed');
-  const [sha, author, subject] = gitResult(['log', '-1', '--format=%H%x00%an <%ae>%x00%s'], cwd).trim().split('\0');
-  return { ok: true, commit: sha, subject, author, branch: audit.report.branch, files: staged, pushed: false };
-}
-
 function printIdentity(r) {
   console.log('\n  Git Hygiene — Commit Identity\n');
   console.log(`  user.name:          ${r.name.value ?? 'not configured'}${r.name.source ? ` (${r.name.source})` : ''}`);
@@ -241,16 +214,15 @@ function printIdentity(r) {
 function usage(operations = {}) {
   const features = Object.entries(operations).sort(([a], [b]) => a.localeCompare(b))
     .map(([name, op]) => `  ${(op.usage || name).split('\n')[0].padEnd(46)} ${op.summary}`).join('\n');
-  return `Usage: total-recall git-sentinel <command> [arguments] [--json]
+  return `Usage: total-recall git <command> [arguments] [--json]
 
 Every git command works here: anything that is not listed below runs git itself, with your
-arguments, git's hooks, output and exit status. Example: total-recall git-sentinel pull --rebase.
-Git's own help for a command: total-recall git-sentinel help <command>.
+arguments, git's hooks, output and exit status. Example: total-recall git pull --rebase.
+Git's own help for a command: total-recall git help <command>.
 
 Plugin operations:
   audit | identity                               Repository state; commit identity and its history
   diff --json [--patch] [--cached] [--base <ref>]  The card's diff (plain diff is git's)
-  commit -m <text> [--all | <path>...]           Commit after identity and conflict checks
   worktree-list | worktree-create <path> [--base <ref>] | worktree-remove <path> [--force]
 ${features ? features + '\n' : ''}  --help                                         This help; <operation> --help for one operation`;
 }
@@ -348,6 +320,12 @@ function printAudit(r) {
  * Help is built from this registry, so every operation is in `--help`.
  */
 const OPS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src', 'ops');
+let GIT_COMMANDS;
+function isGitCommand(name) {
+  if (!GIT_COMMANDS) GIT_COMMANDS = new Set(String(spawnSync('git', ['--list-cmds=main,others,alias,nohelpers'], { encoding: 'utf8' }).stdout || '').split('\n').filter(Boolean));
+  return GIT_COMMANDS.has(name);
+}
+
 export async function loadRegistry(dir = OPS_DIR) {
   const operations = {}, guards = [];
   let files = [];
@@ -383,12 +361,11 @@ export function isPassthrough(args, featureOps = []) {
   if (first.startsWith('-')) return !['--json', '--help', '-h'].includes(first);
   if (['audit', 'identity', 'worktree-list', 'worktree-create', 'worktree-remove'].includes(first)) return false;
   if (first === 'diff') return !args.includes('--json') && !args.some(a => a === '--base' || a.startsWith('--base='));
-  if (first === 'commit') return !args.slice(1).every((a, i, all) => ['-m', '--message', '-a', '--all', '--json'].includes(a) || ['-m', '--message'].includes(all[i - 1]) || !a.startsWith('-'));
   return true;
 }
 
 export async function run(argv = []) {
-  // argv: ["node", "total-recall", "git-sentinel", "<subcommand>", ...flags]
+  // argv: ["node", "total-recall", "git", "<subcommand>", ...flags]
   // Never process.exit(): a host running this in-process would be stopped too.
   const clean = Array.isArray(argv) ? argv.slice(3) : [];
   const registry = await loadRegistry();
@@ -410,7 +387,15 @@ export async function run(argv = []) {
     }
     return { args };
   };
-  if (featureOp && !wantsOpHelp) {
+  // `-h` on a plugin operation that is also a git command (commit, bundle) is git's own usage;
+  // `--help` shows the plugin operation's help.
+  const gitUsage = featureOp && clean.includes('-h') && !clean.includes('--help') && isGitCommand(clean[0]);
+  if (featureOp && !wantsOpHelp || gitUsage) {
+    if (gitUsage) {
+      const ran = spawnSync('git', clean, { cwd: cwd0, stdio: 'inherit', env: process.env });
+      process.exitCode = ran.status ?? 1;
+      return;
+    }
     const checked = await runGuards(clean, 'before');
     if (checked.refuse) { console.error(checked.refuse); process.exitCode = 1; return; }
     const status = await featureOp.run(checked.args.slice(1).filter(a => a !== '--json'), context(cwd0, clean.includes('--json')));
@@ -444,18 +429,18 @@ export async function run(argv = []) {
     return;
   }
   if (!VERBS.includes(action)) {
-    fail(`Unknown git-sentinel command "${action}". ${usage()}`, 2);
+    fail(`Unknown git plugin command "${action}". ${usage()}`, 2);
     return;
   }
 
   const options = action === 'diff' ? { patch: { type: 'boolean' }, cached: { type: 'boolean' }, base: { type: 'string' } }
     : action === 'worktree-create' ? { base: { type: 'string' } }
     : action === 'worktree-remove' ? { force: { type: 'boolean' } }
-    : action === 'commit' ? { message: { type: 'string', short: 'm' }, all: { type: 'boolean', short: 'a' } } : {};
+    : {};
   const targetRequired = action === 'worktree-create' || action === 'worktree-remove';
   let parsed;
   try {
-    parsed = parseArgs({ args, options, allowPositionals: targetRequired || action === 'commit' });
+    parsed = parseArgs({ args, options, allowPositionals: targetRequired });
     if (targetRequired && parsed.positionals.length !== 1) throw new Error('Supply exactly one worktree path');
   } catch (error) {
     fail(error.message, 2);
@@ -463,16 +448,6 @@ export async function run(argv = []) {
   }
 
   const cwd = process.cwd();
-  if (action === 'commit') {
-    try {
-      const result = commitChanges({ message: parsed.values.message, all: Boolean(parsed.values.all), paths: parsed.positionals }, cwd);
-      if (isJson) console.log(JSON.stringify(result, null, 2));
-      else console.log(`Committed ${result.commit.slice(0, 7)} on ${result.branch ?? 'HEAD'}: ${result.subject}\n  ${result.files.length} file(s), author ${result.author}. Not pushed.`);
-    } catch (error) {
-      fail(error.message, 1, { errors: ['commit'] });
-    }
-    return;
-  }
   if (action === 'diff' || action.startsWith('worktree-')) {
     try {
       let result;

@@ -13,7 +13,7 @@ const gitEnv = {
 const CLI = new URL('./cli.mjs', import.meta.url).href;
 const g = (cwd, ...args) => execFileSync('git', args, { cwd, env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 
-describe('git-sentinel', () => {
+describe('git plugin', () => {
   let tmp;
   let repo;
   const origCwd = process.cwd();
@@ -60,11 +60,11 @@ describe('git-sentinel', () => {
     g(tmp, 'init', '-q', '--bare', remote);
     g(repo, 'remote', 'add', 'origin', remote);
     process.chdir(repo);
-    await run(['node', 'total-recall', 'git-sentinel', 'push', '-q', 'origin', 'main']);
+    await run(['node', 'total-recall', 'git', 'push', '-q', 'origin', 'main']);
     expect(process.exitCode ?? 0).toBe(0);
     expect(g(remote, 'rev-parse', 'main').trim()).toBe(g(repo, 'rev-parse', 'HEAD').trim());
     process.exitCode = undefined;
-    await run(['node', 'total-recall', 'git-sentinel', 'push', '-q', 'nowhere', 'main']);
+    await run(['node', 'total-recall', 'git', 'push', '-q', 'nowhere', 'main']);
     expect(process.exitCode).not.toBe(0);
   });
 
@@ -78,8 +78,8 @@ describe('git-sentinel', () => {
     for (const cmd of ['audit', 'identity', 'worktree-list']) expect(isPassthrough([cmd])).toBe(false);
     expect(isPassthrough(['diff', '--json'])).toBe(false);
     expect(isPassthrough(['diff', 'HEAD~1'])).toBe(true);
-    expect(isPassthrough(['commit', '-m', 'x', '--all'])).toBe(false);
-    expect(isPassthrough(['commit', '--amend', '--no-edit'])).toBe(true);
+    // commit is a registry operation: the plugin checks it, then runs git's own commit.
+    expect(isPassthrough(['commit', '-m', 'x', '--all'], ['commit'])).toBe(false);
     commit();
     process.chdir(repo);
     for (const cmd of cmds.filter(c => !['credential-cache--daemon', 'daemon', 'http-backend', 'upload-pack', 'receive-pack', 'upload-archive', 'shell', 'instaweb', 'gui', 'gitk', 'citool', 'difftool', 'mergetool', 'web--browse', 'p4', 'svn', 'cvsserver', 'cvsimport', 'cvsexportcommit', 'archimport', 'imap-send', 'send-email', 'request-pull', 'quiltimport'].includes(c))) {
@@ -170,7 +170,7 @@ describe('git-sentinel', () => {
     process.chdir(outside);
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await run(['node', 'tr', 'git-sentinel', 'audit', '--json']);
+    await run(['node', 'tr', 'git', 'audit', '--json']);
     expect(process.exitCode).toBe(1);
     expect(JSON.parse(out.mock.calls[0][0])).toMatchObject({ ok: false });
   });
@@ -193,25 +193,25 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await run(['node', 'tr', 'git-sentinel', 'audit', '--json']);
+    await run(['node', 'tr', 'git', 'audit', '--json']);
     expect(JSON.parse(out.mock.calls[0][0])).toMatchObject({ branch: 'main', unstagedFiles: 1, stagedFiles: 0 });
     expect(process.exitCode).toBe(origExit);
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel']);
+    await run(['node', 'tr', 'git']);
     expect(out.mock.calls.flat().join('\n')).toContain('No upstream configured');
     expect(out.mock.calls.flat().join('\n')).not.toContain('Up to date');
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel', 'diff', '--json']);
+    await run(['node', 'tr', 'git', 'diff', '--json']);
     expect(out.mock.calls.flat().join('\n')).toContain('a.txt');
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel', '--help']);
+    await run(['node', 'tr', 'git', '--help']);
     expect(out.mock.calls[0][0]).toContain('Usage');
 
     // Not a plugin operation, so git itself answers: an unknown git command exits 1.
-    await run(['node', 'tr', 'git-sentinel', 'bogus']);
+    await run(['node', 'tr', 'git', 'bogus']);
     expect(process.exitCode).toBe(1);
   });
 
@@ -224,7 +224,7 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const read = async (...args) => {
       process.exitCode = 0;
-      await run(['node', 'tr', 'git-sentinel', 'diff', ...args, '--json']);
+      await run(['node', 'tr', 'git', 'diff', ...args, '--json']);
       return JSON.parse(out.mock.calls.at(-1)[0]);
     };
     expect((await read('--patch')).patch).toMatch(/-staged\n\+working/);
@@ -243,7 +243,7 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const invoke = async (...args) => {
       process.exitCode = 0;
-      await run(['node', 'tr', 'git-sentinel', ...args, '--json']);
+      await run(['node', 'tr', 'git', ...args, '--json']);
       return JSON.parse(out.mock.calls.at(-1)[0]);
     };
     const created = await invoke('worktree-create', tree, '--base', 'main');
@@ -258,74 +258,5 @@ describe('git-sentinel', () => {
     expect(fs.existsSync(tree)).toBe(false);
   });
 
-  describe('commit', () => {
-    let out;
-    const invoke = async (...args) => {
-      process.exitCode = 0;
-      await run(['node', 'tr', 'git-sentinel', 'commit', ...args, '--json']);
-      return { ...JSON.parse(out.mock.calls.at(-1)[0]), exitCode: process.exitCode };
-    };
-    const head = () => g(repo, 'rev-parse', 'HEAD').trim();
-
-    beforeEach(() => {
-      g(repo, 'config', 'user.name', 'A Person');
-      g(repo, 'config', 'user.email', 'someone@example.com');
-      out = vi.spyOn(console, 'log').mockImplementation(() => {});
-      process.chdir(repo);
-    });
-
-    it('commits every change with --all, including deletions and untracked files, and never pushes', async () => {
-      commit('gone.txt');
-      commit('kept.txt');
-      fs.rmSync(path.join(repo, 'gone.txt'));
-      fs.writeFileSync(path.join(repo, 'kept.txt'), 'changed\n');
-      fs.writeFileSync(path.join(repo, 'new file.txt'), 'new\n');
-      const r = await invoke('--all', '--message', 'Tidy files\n\nBody line.');
-      expect(r).toMatchObject({ ok: true, subject: 'Tidy files', author: 'A Person <someone@example.com>', branch: 'main', pushed: false, exitCode: 0 });
-      expect(r.files.sort()).toEqual(['gone.txt', 'kept.txt', 'new file.txt']);
-      expect(r.commit).toBe(head());
-      expect(g(repo, 'log', '-1', '--format=%B').trim()).toBe('Tidy files\n\nBody line.');
-      expect(g(repo, 'status', '--porcelain')).toBe('');
-    });
-
-    it('commits only the named paths and leaves the rest of the tree alone', async () => {
-      commit();
-      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
-      fs.writeFileSync(path.join(repo, 'b.txt'), 'b\n');
-      const r = await invoke('-m', 'Only b', 'b.txt');
-      expect(r).toMatchObject({ ok: true, files: ['b.txt'] });
-      expect(g(repo, 'status', '--porcelain')).toBe(' M a.txt\n');
-    });
-
-    it('refuses a machine-derived email, an empty commit, conflicts, a missing message and --all with paths', async () => {
-      commit();
-      const before = head();
-      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
-
-      expect(await invoke('--all')).toMatchObject({ ok: false, exitCode: 1, error: expect.stringContaining('--message') });
-      expect(await invoke('--all', '-m', 'x', 'a.txt')).toMatchObject({ ok: false, error: 'Use --all or name paths, not both' });
-      expect(await invoke('-m', 'nothing staged')).toMatchObject({ ok: false, error: expect.stringContaining('Nothing is staged') });
-
-      g(repo, 'config', 'user.email', 'someone@Their-Mac.local');
-      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, exitCode: 1, error: expect.stringContaining('names a machine') });
-      g(repo, 'config', 'user.email', 'someone@example.com');
-      expect(head()).toBe(before);
-      expect(g(repo, 'diff', '--cached', '--name-only')).toBe('');
-
-      g(repo, 'checkout', '-q', '.');
-      g(repo, 'checkout', '-q', '-b', 'side');
-      commit('a.txt', 'side\n');
-      g(repo, 'checkout', '-q', 'main');
-      commit('a.txt', 'main\n');
-      try { g(repo, 'merge', '-q', 'side'); } catch { /* conflict expected */ }
-      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, error: expect.stringContaining('unresolved conflict') });
-    });
-
-    it('surfaces a failing commit hook instead of bypassing it', async () => {
-      commit();
-      fs.writeFileSync(path.join(repo, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\necho hook said no >&2\nexit 1\n', { mode: 0o755 });
-      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
-      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, error: 'hook said no' });
-    });
-  });
+  // Commit behavior is specified in src/ops/commit.spec.mjs (R4: git's own commit after the checks).
 });

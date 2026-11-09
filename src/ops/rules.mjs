@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { collectAudit, collectIdentity, commitChanges, isPassthrough } from '../../cli.mjs';
+import { collectAudit, collectIdentity, isPassthrough } from '../../cli.mjs';
 import { checkSecrets } from './secret-firewall.mjs';
 import { failure, gitText, helpOnly, invocation, outgoingCommits, output, prospectiveCommit, repoId, stateStore } from './_support.mjs';
 
@@ -74,38 +74,6 @@ export async function checkRules(args, ctx) {
     }
   } catch (error) { return { refuse: error.message }; }
   finally { prospective?.cleanup(); }
-}
-
-/** Host integration adapter. The host must call it from its checked commit path. */
-export async function checkedCommit(args, ctx) {
-  try {
-    const legacy = !isPassthrough(['commit', ...args]);
-    if (legacy) {
-      const parsed = parseArgs({ args, options: { message: { type: 'string', short: 'm' }, all: { type: 'boolean', short: 'a' } }, allowPositionals: true });
-      if (!parsed.values.message?.trim()) throw new Error('Supply a commit message with --message');
-      if (parsed.values.all && parsed.positionals.length) throw new Error('Use --all or name paths, not both');
-      const audit = collectAudit(ctx.cwd);
-      if (!audit.ok) throw new Error(audit.error || 'Repository state is unreadable');
-      if (audit.report.headState === 'detached') throw new Error('Refusing to commit on a detached HEAD');
-      if (audit.report.conflictedFiles) throw new Error('Refusing to commit with unresolved conflict(s)');
-      const identity = collectIdentity(ctx.cwd);
-      if (!identity.ok) throw new Error(`Refusing to commit: ${identity.findings.join('; ')}`);
-      if (parsed.values.all) gitText(ctx, ['add', '--all']);
-      else if (parsed.positionals.length) gitText(ctx, ['add', '--all', '--', ...parsed.positionals]);
-      for (const check of [checkRules, checkSecrets]) {
-        const verdict = await check(['commit'], ctx);
-        if (verdict?.refuse) throw new Error(verdict.refuse);
-      }
-      const result = commitChanges({ message: parsed.values.message }, ctx.cwd);
-      output(ctx, result, `Committed ${result.commit.slice(0, 7)}: ${result.subject}`);
-      return 0;
-    }
-    for (const check of [checkRules, checkSecrets]) {
-      const verdict = await check(['commit', ...args], ctx);
-      if (verdict?.refuse) throw new Error(verdict.refuse);
-    }
-    return ctx.git(['commit', ...args], { stdio: 'inherit' }).status ?? 1;
-  } catch (error) { return failure(ctx, error); }
 }
 
 export const guards = [{ name: 'rules', before: checkRules }];

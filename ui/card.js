@@ -632,6 +632,6 @@ export class GitSentinelCard extends HTMLElement {
   }
 }
 
-if (!customElements.get('tr-git-sentinel-card')) {
-  customElements.define('tr-git-sentinel-card', GitSentinelCard);
+if (!customElements.get('tr-git-card')) {
+  customElements.define('tr-git-card', GitSentinelCard);
 }

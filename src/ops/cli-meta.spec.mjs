@@ -76,7 +76,7 @@ describe('Git CLI metadata and updates', () => {
   it('reads every mesh node through the Total Recall CLI and names failed nodes', async () => {
     expect(await run('--all-nodes')).toBe(0);
     expect(report()).toMatchObject({ ok: true, nodes: [{ node: 'alpha', hostname: 'alpha' }, { node: 'beta', hostname: 'beta' }] });
-    expect(f.calls()).toContainEqual(['mesh', 'exec', 'alpha', 'total-recall git-sentinel cli --json']);
+    expect(f.calls()).toContainEqual(['mesh', 'exec', 'alpha', 'total-recall git cli --json']);
     f.env.SPEC_NODE_FAIL = '1';
     expect(await run('--all-nodes')).toBe(1);
     expect(report().nodes[1]).toMatchObject({ node: 'beta', ok: false });

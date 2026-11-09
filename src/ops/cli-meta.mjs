@@ -100,7 +100,7 @@ async function allNodes(ctx) {
       nodes.push({ ok: false, error: 'Mesh node has no usable name' }); continue;
     }
     try {
-      const result = jsonResult(tr(['mesh', 'exec', name, 'total-recall git-sentinel cli --json'], ctx), 'Node CLI check failed');
+      const result = jsonResult(tr(['mesh', 'exec', name, 'total-recall git cli --json'], ctx), 'Node CLI check failed');
       if (!result.version || !result.hostname || result.error || result.upstream_stale) throw new Error('Node CLI metadata is incomplete');
       nodes.push({ node: name, ok: true, ...result });
     } catch { nodes.push({ node: name, ok: false, error: 'Node CLI check failed' }); }
@@ -149,7 +149,7 @@ export const operations = {
         emit(ctx, { ok: false, error: reason, checked_at: new Date().toISOString(), hostname: os.hostname() }, `Git CLI check failed: ${reason}`);
         if (isUpdate) {
           // Fixed message only. Installer and service output can contain private data.
-          const alert = tr(['alerts', 'send', '--title', 'Git update failed', '--message', 'Git remains out of date. Run total-recall git-sentinel cli --json for details.'], ctx);
+          const alert = tr(['alerts', 'send', '--title', 'Git update failed', '--message', 'Git remains out of date. Run total-recall git cli --json for details.'], ctx);
           if (alert.status !== 0) console.error('The operator alert could not be delivered');
         }
         return 1;

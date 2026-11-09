@@ -40,7 +40,7 @@ export async function ledger(ctx, kind = 'commits', required = false) {
   } else modulePath = require.resolve('total-recall-brain/src/core/plugin-state-store.mjs');
   const { PluginStateStore } = await import(pathToFileURL(modulePath).href);
   const key = crypto.createHash('sha256').update(repository(ctx)).digest('hex');
-  return new PluginStateStore(path.join(dir, `${kind}-${key}.jsonl`), 'git-sentinel');
+  return new PluginStateStore(path.join(dir, `${kind}-${key}.jsonl`), 'git');
 }
 export function session(env) { return env.CLAUDE_SESSION_ID || env.CODEX_SESSION_ID || env.TR_SESSION_ID || null; }
 export function trailers(message) {

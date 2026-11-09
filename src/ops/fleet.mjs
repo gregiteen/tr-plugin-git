@@ -118,7 +118,7 @@ function remoteReports(ctx, commit) {
       if (node.online === false || node.status === 'offline') throw new Error('Node is offline');
       // Mesh joins words for remote execution. Quote the whole fixed command once.
       const quote = word => `'${word.replaceAll("'", "'\\''")}'`;
-      const namespace = ctx.env?.GIT_PLUGIN_NAMESPACE === 'git' ? 'git' : 'git-sentinel';
+      const namespace = 'git';
       const command = ['total-recall', namespace, commit ? 'where' : 'fleet', ...(commit ? [commit, '--local'] : []), '--json'].map(quote).join(' ');
       const response = trJson(ctx, ['mesh', 'exec', name, command, '--json']);
       if (response.exitCode !== 0 || typeof response.stdout !== 'string') throw new Error('Remote command failed');

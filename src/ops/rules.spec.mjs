@@ -2,7 +2,13 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
-import { checkRules, machineEmail, checkedCommit } from './rules.mjs';
+import { checkRules, machineEmail } from './rules.mjs';
+import { spawnSync } from 'node:child_process';
+// Commit through the real CLI: the registry runs every guard, then the plugin's checked commit.
+const CLI = new URL('../../cli.mjs', import.meta.url).href;
+const viaCli = (f, args) => spawnSync(process.execPath, ['--input-type=module', '-e',
+  `import(${JSON.stringify(CLI)}).then(m => m.run(['node', 'total-recall', 'git', ...${JSON.stringify(args)}])).then(() => process.exit(process.exitCode ?? 0))`],
+  { cwd: f.cwd, env: f.env, encoding: 'utf8' });
 
 describe('repository rules', () => {
   let f;
@@ -48,22 +54,27 @@ describe('repository rules', () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ KEY: 'test-secret-value' });
     f.write('file', 'test-secret-value');
     const head = f.g('rev-parse', 'HEAD');
-    expect(await checkedCommit(['--all', '-m', 'refuse'], f.ctx)).toBe(1);
+    const r = viaCli(f, ['commit', '--all', '-m', 'refuse']);
+    expect(r.status).toBe(1);
     expect(f.g('rev-parse', 'HEAD')).toBe(head);
-    expect(console.log.mock.calls.flat().join('')).not.toContain('test-secret-value');
+    expect(r.stdout + r.stderr).not.toContain('test-secret-value');
   });
   it('checks native amend flags and leaves the real index unchanged on refusal', async () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ KEY: 'test-secret-value' });
     f.write('file', 'test-secret-value');
     const tree = f.g('write-tree');
-    expect(await checkedCommit(['--amend', '--all', '--no-edit'], f.ctx)).toBe(1);
+    expect(viaCli(f, ['commit', '--amend', '--all', '--no-edit']).status).toBe(1);
     expect(f.g('write-tree')).toBe(tree);
   });
-  it('checks every staged path in the checked-commit adapter', async () => {
+  it('checks every staged path when a commit names only some paths', async () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ KEY: 'test-secret-value' });
+    f.write('safe', 'first'); f.g('add', 'safe'); f.g('commit', '-qm', 'track safe');
     f.write('hidden', 'test-secret-value'); f.g('add', 'hidden');
     f.write('safe', 'safe content');
-    expect(await checkedCommit(['-m', 'safe message', 'safe'], f.ctx)).toBe(1);
-    expect(JSON.parse(console.log.mock.calls.at(-1)[0]).error).toContain('KEY');
+    // git's `commit <paths>` commits only the named paths, so the staged secret stays out and the commit is allowed.
+    const r = viaCli(f, ['commit', '-m', 'safe message', 'safe']);
+    expect(r.status).toBe(0);
+    expect(f.g('show', '--name-only', '--format=', 'HEAD').trim()).toBe('safe');
+    expect(r.stdout + r.stderr).not.toContain('test-secret-value');
   });
 });

@@ -60,7 +60,7 @@ describe('secret firewall', () => {
     f.commit(); f.write('file', 'fixture-secret-token'); f.g('add', 'file');
     const head = f.g('rev-parse', 'HEAD');
     const cli = new URL('../../cli.mjs', import.meta.url).href;
-    const code = `import { run } from ${JSON.stringify(cli)}; await run(['node', 'total-recall', 'git-sentinel', 'commit', '--amend', '--no-edit']);`;
+    const code = `import { run } from ${JSON.stringify(cli)}; await run(['node', 'total-recall', 'git', 'commit', '--amend', '--no-edit']);`;
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: f.cwd, env: f.env, encoding: 'utf8' });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('ACCESS_TOKEN');

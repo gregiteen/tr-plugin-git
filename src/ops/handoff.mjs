@@ -7,7 +7,7 @@ import { serializeDocument } from '@gregiteen/ssss-cli/frontmatter';
 import { git, trJSON, activePlan, ledger, operation, output } from '../lib/context.mjs';
 
 export const operations = {
-  bundle: operation('Pack a branch, project tracker and related memory in an SSSS bundle', 'bundle <branch> [--out <file>] [--json]', async (args, ctx) => {
+  handoff: operation('Pack a branch, project tracker and related memory in an SSSS bundle', 'handoff <branch> [--out <file>] [--json]', async (args, ctx) => {
     if (['create', 'verify', 'list-heads', 'unbundle'].includes(args[0])) {
       const result = ctx.git(['bundle', ...args]);
       if (result.stdout) process.stdout.write(result.stdout);

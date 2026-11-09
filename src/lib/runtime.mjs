@@ -19,7 +19,7 @@ export async function stateStore(ctx, name) {
     modulePath = path.join(root, 'src/core/plugin-state-store.mjs');
   } else modulePath = require.resolve('total-recall-brain/src/core/plugin-state-store.mjs');
   const { PluginStateStore } = await import(pathToFileURL(modulePath).href);
-  return new PluginStateStore(path.join(dir, name), 'git-sentinel');
+  return new PluginStateStore(path.join(dir, name), 'git');
 }
 
 /** Never forward service output or errors. Auth output can contain a secret. */

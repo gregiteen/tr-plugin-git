@@ -2,12 +2,12 @@ import { test, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-test('git-sentinel card exports custom element and adheres to token contracts', () => {
+test('git card exports custom element and adheres to token contracts', () => {
   const cardPath = path.resolve('ui/card.js');
   const source = fs.readFileSync(cardPath, 'utf8');
 
   expect(source).toContain('customElements.define');
-  expect(source).toContain('tr-git-sentinel-card');
+  expect(source).toContain('tr-git-card');
   expect(source).toContain('--face-ok');
   expect(source).toContain('--face-warn');
   expect(source).toContain('--face-danger');
