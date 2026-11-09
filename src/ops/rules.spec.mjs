@@ -50,6 +50,19 @@ describe('repository rules', () => {
     f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
     expect((await checkRules(['push'], f.ctx)).refuse).toContain('machine-derived');
   });
+  it('checks only what the push sends: another local branch with a machine identity does not block it', async () => {
+    f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
+    f.commit('file', 'base'); f.g('push', '-q', '-u', 'origin', 'HEAD');
+    const main = f.g('rev-parse', '--abbrev-ref', 'HEAD').trim();
+    f.g('checkout', '-q', '-b', 'old-work');
+    f.env.GIT_AUTHOR_EMAIL = 'person@host.local'; f.env.GIT_COMMITTER_EMAIL = 'person@host.local';
+    f.commit('file', 'machine identity on another branch');
+    f.env.GIT_AUTHOR_EMAIL = 'person@example.com'; f.env.GIT_COMMITTER_EMAIL = 'person@example.com';
+    f.g('checkout', '-q', main);
+    f.commit('file', 'good work');
+    expect(await checkRules(['push'], f.ctx)).toBeUndefined();
+    expect((await checkRules(['push', 'origin', 'old-work'], f.ctx)).refuse).toContain('machine-derived');
+  });
   it('checks the checked commit path after staging and does not commit a secret', async () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ KEY: 'test-secret-value' });
     f.write('file', 'test-secret-value');
