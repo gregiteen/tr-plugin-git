@@ -84,6 +84,7 @@ Card face provides genuine git hygiene information without fake gauges or decora
 |---|---|---|---|---|---|---|
 | A-001 | P1-high | 13 raw hex values outside token declarations | `record.mjs` | Palette inconsistency | Declare `--face-*` properties for fallback colors | fix in this project |
 | A-002 | P2-med | Vitest configuration traversed nested directories | `vitest.config.mjs` | Slow test runner execution | Exclude agent worktree paths | fix in this project |
+| A-003 | P0-critical | No `commit` operation, and the gate does not claim `git commit`, so agents commit with raw git and skip the identity check (2026-11-09, ssss-projects d3533c1) | `cli.mjs` VERBS; `plugin.json` gate.owned_commands | Plugin owns repo state but not the one write agents do most | Add `commit` (identity check, conflict refusal, explicit staging, no push) and claim `git commit` in the gate | fix in this project |
 
 ## 13. Impact on the requested change
 Resolving finding A-001 achieves 100% clean validator status for the git-sentinel card face.

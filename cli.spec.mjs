@@ -211,4 +211,75 @@ describe('git-sentinel', () => {
     expect(await invoke('worktree-remove', tree, '--force')).toMatchObject({ ok: true, removed: true });
     expect(fs.existsSync(tree)).toBe(false);
   });
+
+  describe('commit', () => {
+    let out;
+    const invoke = async (...args) => {
+      process.exitCode = 0;
+      await run(['node', 'tr', 'git-sentinel', 'commit', ...args, '--json']);
+      return { ...JSON.parse(out.mock.calls.at(-1)[0]), exitCode: process.exitCode };
+    };
+    const head = () => g(repo, 'rev-parse', 'HEAD').trim();
+
+    beforeEach(() => {
+      g(repo, 'config', 'user.name', 'A Person');
+      g(repo, 'config', 'user.email', 'someone@example.com');
+      out = vi.spyOn(console, 'log').mockImplementation(() => {});
+      process.chdir(repo);
+    });
+
+    it('commits every change with --all, including deletions and untracked files, and never pushes', async () => {
+      commit('gone.txt');
+      commit('kept.txt');
+      fs.rmSync(path.join(repo, 'gone.txt'));
+      fs.writeFileSync(path.join(repo, 'kept.txt'), 'changed\n');
+      fs.writeFileSync(path.join(repo, 'new file.txt'), 'new\n');
+      const r = await invoke('--all', '--message', 'Tidy files\n\nBody line.');
+      expect(r).toMatchObject({ ok: true, subject: 'Tidy files', author: 'A Person <someone@example.com>', branch: 'main', pushed: false, exitCode: 0 });
+      expect(r.files.sort()).toEqual(['gone.txt', 'kept.txt', 'new file.txt']);
+      expect(r.commit).toBe(head());
+      expect(g(repo, 'log', '-1', '--format=%B').trim()).toBe('Tidy files\n\nBody line.');
+      expect(g(repo, 'status', '--porcelain')).toBe('');
+    });
+
+    it('commits only the named paths and leaves the rest of the tree alone', async () => {
+      commit();
+      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
+      fs.writeFileSync(path.join(repo, 'b.txt'), 'b\n');
+      const r = await invoke('-m', 'Only b', 'b.txt');
+      expect(r).toMatchObject({ ok: true, files: ['b.txt'] });
+      expect(g(repo, 'status', '--porcelain')).toBe(' M a.txt\n');
+    });
+
+    it('refuses a machine-derived email, an empty commit, conflicts, a missing message and --all with paths', async () => {
+      commit();
+      const before = head();
+      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
+
+      expect(await invoke('--all')).toMatchObject({ ok: false, exitCode: 1, error: expect.stringContaining('--message') });
+      expect(await invoke('--all', '-m', 'x', 'a.txt')).toMatchObject({ ok: false, error: 'Use --all or name paths, not both' });
+      expect(await invoke('-m', 'nothing staged')).toMatchObject({ ok: false, error: expect.stringContaining('Nothing is staged') });
+
+      g(repo, 'config', 'user.email', 'someone@Their-Mac.local');
+      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, exitCode: 1, error: expect.stringContaining('names a machine') });
+      g(repo, 'config', 'user.email', 'someone@example.com');
+      expect(head()).toBe(before);
+      expect(g(repo, 'diff', '--cached', '--name-only')).toBe('');
+
+      g(repo, 'checkout', '-q', '.');
+      g(repo, 'checkout', '-q', '-b', 'side');
+      commit('a.txt', 'side\n');
+      g(repo, 'checkout', '-q', 'main');
+      commit('a.txt', 'main\n');
+      try { g(repo, 'merge', '-q', 'side'); } catch { /* conflict expected */ }
+      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, error: expect.stringContaining('unresolved conflict') });
+    });
+
+    it('surfaces a failing commit hook instead of bypassing it', async () => {
+      commit();
+      fs.writeFileSync(path.join(repo, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\necho hook said no >&2\nexit 1\n', { mode: 0o755 });
+      fs.writeFileSync(path.join(repo, 'a.txt'), 'y\n');
+      expect(await invoke('--all', '-m', 'x')).toMatchObject({ ok: false, error: 'hook said no' });
+    });
+  });
 });

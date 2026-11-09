@@ -10,13 +10,14 @@
     "software-development"
   ],
   "gate": {
-    "tasks": ["Check a repository's state before committing or pushing", "Review what changed in a working tree", "Read the commit identity"],
+    "tasks": ["Check a repository's state before committing or pushing", "Commit changes with an identity and conflict check", "Review what changed in a working tree", "Read the commit identity"],
     "owned_commands": [
       { "pattern": "git(\\s+-C\\s+\\S+)?\\s+status\\b", "use": "total-recall git-sentinel audit" },
       { "pattern": "git(\\s+-C\\s+\\S+)?\\s+stash\\s+list\\b", "use": "total-recall git-sentinel audit" },
       { "pattern": "git(\\s+-C\\s+\\S+)?\\s+diff\\s+--stat\\b", "use": "total-recall git-sentinel diff" },
       { "pattern": "git(\\s+-C\\s+\\S+)?\\s+config\\s+(--get\\s+)?user\\.(name|email)\\s*($|[;&|])", "use": "total-recall git-sentinel identity" },
-      { "pattern": "git(\\s+-C\\s+\\S+)?\\s+log\\b[^;&|]*%a[en]", "use": "total-recall git-sentinel identity" }
+      { "pattern": "git(\\s+-C\\s+\\S+)?\\s+log\\b[^;&|]*%a[en]", "use": "total-recall git-sentinel identity" },
+      { "pattern": "git(\\s+-C\\s+\\S+)?\\s+commit\\b", "use": "total-recall git-sentinel commit --message <text> [--all | <path>...]" }
     ]
   },
   "cli": {
@@ -37,6 +38,16 @@
           { "name": "patch", "flag": "--patch", "type": "boolean", "label": "Show patch" },
           { "name": "cached", "flag": "--cached", "type": "boolean", "label": "Use staged changes" },
           { "name": "base", "flag": "--base", "type": "string", "label": "Base ref" }
+        ]
+      },
+      {
+        "name": "commit",
+        "description": "Commit staged changes, everything (--all) or named paths after refusing a missing or machine-derived identity, unresolved conflicts or an empty commit; runs the repository's hooks and never pushes",
+        "effect": "write",
+        "args": [
+          { "name": "message", "flag": "--message", "type": "string", "label": "Commit message", "required": true },
+          { "name": "all", "flag": "--all", "type": "boolean", "label": "Stage every change first" },
+          { "name": "paths", "type": "string", "label": "Paths to stage", "positional": true }
         ]
       },
       { "name": "worktree-list", "description": "Read registered worktrees for the current repository", "effect": "read" },

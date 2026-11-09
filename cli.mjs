@@ -6,19 +6,19 @@ import { parseArgs } from 'node:util';
 
 const GIT_TIMEOUT_MS = 15000;
 const GIT_MAX_BUFFER = 64 * 1024 * 1024;
-const VERBS = ['audit', 'diff', 'identity', 'worktree-list', 'worktree-create', 'worktree-remove', 'help'];
+const VERBS = ['audit', 'diff', 'identity', 'commit', 'worktree-list', 'worktree-create', 'worktree-remove', 'help'];
 
 /**
  * Run git without throwing. Never trims stdout (porcelain rows begin with
  * significant spaces) and never forwards stderr to the caller's terminal.
  * @returns {{ ok: boolean, code: number|null, stdout: string, stderr: string, missing: boolean }}
  */
-export function git(args, cwd = process.cwd()) {
+export function git(args, cwd = process.cwd(), input) {
   try {
     const stdout = execFileSync('git', args, {
       cwd,
       encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
+      ...(input === undefined ? { stdio: ['ignore', 'pipe', 'pipe'] } : { input, stdio: ['pipe', 'pipe', 'pipe'] }),
       timeout: GIT_TIMEOUT_MS,
       maxBuffer: GIT_MAX_BUFFER,
       env: { ...process.env, LC_ALL: 'C', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' },
@@ -197,6 +197,33 @@ export function collectIdentity(cwd = process.cwd()) {
   return { name, email, ok: findings.length === 0, findings, history, machineCommits };
 }
 
+/**
+ * Commit with the hygiene checks raw git skips. Refuses a missing or machine-derived
+ * identity, unresolved conflicts and an empty commit. Stages everything (`all`) or the
+ * named paths, runs the repository's own hooks, and never pushes.
+ */
+export function commitChanges({ message, all = false, paths = [] }, cwd = process.cwd()) {
+  if (typeof message !== 'string' || !message.trim()) throw new Error('Supply a commit message with --message');
+  if (all && paths.length) throw new Error('Use --all or name paths, not both');
+  const audit = collectAudit(cwd);
+  if (!audit.report) throw new Error(audit.error);
+  if (!audit.ok) throw new Error(`Repository state is unreadable (${audit.errors.join(', ')})`);
+  if (audit.report.headState === 'detached') throw new Error('Refusing to commit on a detached HEAD');
+  if (audit.report.conflictedFiles) throw new Error(`Refusing to commit with ${audit.report.conflictedFiles} unresolved conflict(s)`);
+  const identity = collectIdentity(cwd);
+  if (!identity.ok) throw new Error(`Refusing to commit: ${identity.findings.join('; ')}`);
+
+  if (all) gitResult(['add', '--all'], cwd);
+  else if (paths.length) gitResult(['add', '--all', '--', ...paths], cwd);
+  const staged = gitResult(['diff', '--cached', '--name-only', '-z'], cwd).split('\0').filter(Boolean);
+  if (!staged.length) throw new Error('Nothing is staged: pass --all or the paths to commit');
+
+  const result = git(['commit', '--file=-', '--cleanup=strip'], cwd, message);
+  if (!result.ok) throw new Error(result.stderr.trim() || result.stdout.trim() || 'git commit failed');
+  const [sha, author, subject] = gitResult(['log', '-1', '--format=%H%x00%an <%ae>%x00%s'], cwd).trim().split('\0');
+  return { ok: true, commit: sha, subject, author, branch: audit.report.branch, files: staged, pushed: false };
+}
+
 function printIdentity(r) {
   console.log('\n  Git Hygiene — Commit Identity\n');
   console.log(`  user.name:          ${r.name.value ?? 'not configured'}${r.name.source ? ` (${r.name.source})` : ''}`);
@@ -214,6 +241,7 @@ function usage() {
   return `Usage: total-recall git-sentinel [operation] [--json]
   audit | identity
   diff [--patch] [--cached] [--base <ref>]
+  commit --message <text> [--all | <path>...]   (checks identity and conflicts; never pushes)
   worktree list
   worktree create <path> [--base <ref>]
   worktree remove <path> [--force]
@@ -332,11 +360,12 @@ export async function run(argv = []) {
 
   const options = action === 'diff' ? { patch: { type: 'boolean' }, cached: { type: 'boolean' }, base: { type: 'string' } }
     : action === 'worktree-create' ? { base: { type: 'string' } }
-    : action === 'worktree-remove' ? { force: { type: 'boolean' } } : {};
+    : action === 'worktree-remove' ? { force: { type: 'boolean' } }
+    : action === 'commit' ? { message: { type: 'string', short: 'm' }, all: { type: 'boolean', short: 'a' } } : {};
   const targetRequired = action === 'worktree-create' || action === 'worktree-remove';
   let parsed;
   try {
-    parsed = parseArgs({ args, options, allowPositionals: targetRequired });
+    parsed = parseArgs({ args, options, allowPositionals: targetRequired || action === 'commit' });
     if (targetRequired && parsed.positionals.length !== 1) throw new Error('Supply exactly one worktree path');
   } catch (error) {
     fail(error.message, 2);
@@ -344,6 +373,16 @@ export async function run(argv = []) {
   }
 
   const cwd = process.cwd();
+  if (action === 'commit') {
+    try {
+      const result = commitChanges({ message: parsed.values.message, all: Boolean(parsed.values.all), paths: parsed.positionals }, cwd);
+      if (isJson) console.log(JSON.stringify(result, null, 2));
+      else console.log(`Committed ${result.commit.slice(0, 7)} on ${result.branch ?? 'HEAD'}: ${result.subject}\n  ${result.files.length} file(s), author ${result.author}. Not pushed.`);
+    } catch (error) {
+      fail(error.message, 1, { errors: ['commit'] });
+    }
+    return;
+  }
   if (action === 'diff' || action.startsWith('worktree-')) {
     try {
       let result;

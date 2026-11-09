@@ -69,6 +69,7 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 - [ ] GS-B02. Verify current audit/identity in a disposable linked worktree and installed host. Keep local upstream freshness distinct from a remote check before card acceptance.
 
 - [x] GS-R3. Validate shared and bundled worktree path declarations.
+- [ ] GS-C01. Add the `commit` operation and the `git commit` gate claim (A-003); spec it and verify through the installed CLI.
 
 ## Action Log
 
@@ -78,3 +79,5 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | 2026-11-05T23:41Z | Codex | Audited required path operands after the shared brain move | Both manifests omit `positional: true` for the two worktree path arguments. | [GS-B03](GIT_SENTINEL_CARD_AUDIT.md) |
 | 2026-11-05T23:44Z | Codex | Added both positional declarations to the owner and bundled manifests | The owner suite passed 13 of 13. The core bundled manifest check and installed home CLI help for both commands passed. | `plugin.json`, `src/core/plugin-loader.spec.mjs` in Total Recall |
 | 2026-11-05T23:48:21Z | Codex | Implemented native patch, staged and base-relative diffs and scoped linked worktree actions. Verified real Git porcelain, dirty refusal and main/foreign protection. | Git Sentinel 1.1.4, disposable Mac mini `npm test` exit 0. 13 Vitest tests passed. Remote freshness and live host acceptance remain open. | `cli.mjs`, `cli.spec.mjs` |
+
+> **Superseded 2026-11-09** by `in-progress/GIT_PLUGIN/`. Open items (GS-B02, GS-C01, card viewport checks, push/publication) were transferred to `GIT_PLUGIN_PROJECT_TRACKER.md`. Archival does not mean those items are complete.

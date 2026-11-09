@@ -49,3 +49,9 @@ Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-laun
 1. Extend the existing transferred work with unsupported-option and staged/base fixtures and distinct operation effects.
 2. Verify repository and linked-worktree lifecycle on the Mac mini, including dirty removal denial, unknown upstream and missing/failed Git. Run through the installed CLI before wiring new actions to the card.
 3. Correct both positional path declarations by hand. Verify installed help and the core bundled manifest check.
+
+## Commit operation — 2026-11-09 (A-003)
+
+1. Add `commit --message <text> [--all] [<path>...]`: refuse a missing or machine-derived identity, refuse unresolved conflicts, stage `--all` or the named paths, refuse an empty commit, run the repository's own hooks, never push. Report the new commit, its files and author (`--json`).
+2. Declare it in `plugin.json` with effect `write` and claim `git commit` in `gate.owned_commands`.
+3. Spec every refusal and the success path in a real repository; verify through the installed `total-recall git-sentinel commit`.
