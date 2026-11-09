@@ -48,7 +48,15 @@ export function checkSecrets(args, ctx) {
         }
       }
     }
-    const matches = new Set(chunks.length ? scanText(call.ctx, chunks.join('\n')) : []);
+    // Batches stay under the auth scan input limit (64 MB) with room to spare.
+    const matches = new Set();
+    let batch = [], size = 0;
+    const flush = () => { if (batch.length) for (const key of scanText(call.ctx, batch.join('\n'))) matches.add(key); batch = []; size = 0; };
+    for (const chunk of chunks) {
+      if (size + chunk.length > 32 * 1024 * 1024) flush();
+      batch.push(chunk); size += chunk.length + 1;
+    }
+    flush();
     if (matches.size) return { refuse: `Auth secret match: ${[...matches].sort().join(', ')}` };
   } catch {
     return { refuse: 'Secret firewall could not complete. Check auth store and repository access.' };
