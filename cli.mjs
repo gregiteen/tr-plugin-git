@@ -394,29 +394,40 @@ export async function run(argv = []) {
   const registry = await loadRegistry();
   const cwd0 = process.cwd();
   const featureOp = registry.operations[clean[0]];
-  if (featureOp && !(clean.includes('--help') || clean.includes('-h'))) {
-    const status = await featureOp.run(clean.slice(1).filter(a => a !== '--json'), context(cwd0, clean.includes('--json')));
+  const wantsOpHelp = clean.includes('--help') || clean.includes('-h');
+  // Guards see every command, plugin operations included (a plugin `commit` is still a commit).
+  // Each guard decides from args[0] whether the command concerns it.
+  const runGuards = async (args, phase, status) => {
+    for (const guard of registry.guards) {
+      if (phase === 'before') {
+        const verdict = await guard.before?.(args, context(cwd0, false));
+        if (verdict?.refuse) return { refuse: `${args[0]} refused by ${guard.name}: ${verdict.refuse}` };
+        if (verdict?.args) args = verdict.args;
+      } else if (guard.after) {
+        try { await guard.after(args, context(cwd0, false), status); }
+        catch (error) { console.error(`${guard.name} after ${args[0]}: ${error.message}`); }
+      }
+    }
+    return { args };
+  };
+  if (featureOp && !wantsOpHelp) {
+    const checked = await runGuards(clean, 'before');
+    if (checked.refuse) { console.error(checked.refuse); process.exitCode = 1; return; }
+    const status = await featureOp.run(checked.args.slice(1).filter(a => a !== '--json'), context(cwd0, clean.includes('--json')));
     process.exitCode = typeof status === 'number' ? status : 0;
+    await runGuards(checked.args, 'after', process.exitCode);
     return;
   }
   if (featureOp) { console.log(`total-recall git ${clean[0]} — ${featureOp.summary}\n${featureOp.usage || ''}`.trimEnd()); return; }
   // The whole git CLI: every command that is not a plugin operation runs git itself, with the
   // caller's arguments unchanged (unless a guard rewrites them), git's own hooks, output and exit status.
   if (isPassthrough(clean, Object.keys(registry.operations))) {
-    let args = clean;
-    for (const guard of registry.guards) {
-      const verdict = await guard.before(args, context(cwd0, false));
-      if (verdict?.refuse) { console.error(`git ${args[0]} refused by ${guard.name}: ${verdict.refuse}`); process.exitCode = 1; return; }
-      if (verdict?.args) args = verdict.args;
-    }
-    const ran = spawnSync('git', args, { cwd: cwd0, stdio: 'inherit', env: process.env });
+    const checked = await runGuards(clean, 'before');
+    if (checked.refuse) { console.error(`git ${checked.refuse}`); process.exitCode = 1; return; }
+    const ran = spawnSync('git', checked.args, { cwd: cwd0, stdio: 'inherit', env: process.env });
     if (ran.error) console.error(`git could not start: ${ran.error.message}`);
     process.exitCode = ran.status ?? 1;
-    for (const guard of registry.guards) {
-      if (!guard.after) continue;
-      try { await guard.after(args, context(cwd0, false), process.exitCode); }
-      catch (error) { console.error(`${guard.name} after git ${args[0]}: ${error.message}`); }
-    }
+    await runGuards(checked.args, 'after', process.exitCode);
     return;
   }
   const isJson = clean.includes('--json');
