@@ -38,10 +38,10 @@
           { "name": "base", "flag": "--base", "type": "string", "label": "Base ref" }
         ]
       },
-      { "name": "commit", "description": "Check identity, conflicts, HEAD, secrets and repository rules, then run git's own commit with your arguments", "effect": "write", "args": [
+      { "name": "commit", "description": "Check identity, conflicts, HEAD, secrets and repository rules, then run git's own commit with your arguments", "effect": "write", "timeout_ms": 600000, "args": [
         { "name": "args", "type": "string", "label": "git commit arguments", "positional": true }
       ] },
-      { "name": "push", "description": "Check outgoing commits for secrets and rules, turn --force into --force-with-lease, then run git's own push", "effect": "write", "args": [
+      { "name": "push", "description": "Check outgoing commits for secrets and rules, turn --force into --force-with-lease, then run git's own push", "effect": "write", "timeout_ms": 600000, "args": [
         { "name": "args", "type": "string", "label": "git push arguments", "positional": true }
       ] },
       { "name": "credential-helper", "description": "Git credential helper: give git the mapped auth-store credential (get); store and erase do nothing", "effect": "read" },

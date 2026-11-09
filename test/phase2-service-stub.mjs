@@ -8,7 +8,12 @@ if (process.env.GIT_PLUGIN_TEST_SERVICE_FAIL === '1') {
   process.stderr.write('Fixture service failure');
   process.exitCode = 1;
 } else if (args[0] === 'auth' && args[2] === 'list') emit({ keys: Object.keys(secrets).map(key => ({ key, set: true })) });
-else if (args[0] === 'auth' && args[2] === 'get') emit({ found: args[3] in secrets, value: secrets[args[3]] });
+else if (args[0] === 'auth' && args[2] === 'scan') {
+  const text = fs.readFileSync(0, 'utf8');
+  const keys = Object.entries(secrets).filter(([, v]) => typeof v === 'string' && v.length >= 8 && text.includes(v)).map(([k]) => k);
+  emit({ ok: !keys.length, leak: keys.length > 0, keys });
+  if (keys.length) process.exitCode = 1;
+} else if (args[0] === 'auth' && args[2] === 'get') emit({ found: args[3] in secrets, value: secrets[args[3]] });
 else if (args[0] === 'repo' && args[1] === 'view') emit({ visibility: process.env.GIT_PLUGIN_TEST_VISIBILITY || 'PRIVATE' });
 else if (args[0] === 'brain') {
   if (process.env.GIT_PLUGIN_TEST_REGISTRY_FALLBACK) process.stdout.write('Legacy brain list');

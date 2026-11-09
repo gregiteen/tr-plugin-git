@@ -1,18 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { fixture } from '../../test/phase2-fixtures.mjs';
-import { checkSecrets, fingerprints, matchFingerprints } from './secret-firewall.mjs';
+import { checkSecrets, scanText } from './secret-firewall.mjs';
 
 describe('secret firewall', () => {
   let f;
   beforeEach(() => { f = fixture(); f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ ACCESS_TOKEN: 'fixture-secret-token', SHORT: 'tiny' }); });
   afterEach(() => f.cleanup());
-  it('keeps only hashes and finds embedded and repeated values without returning values', () => {
-    const hashes = fingerprints(f.ctx);
-    expect(hashes).toEqual([{ key: 'ACCESS_TOKEN', length: 20, hash: expect.stringMatching(/^[a-f0-9]{64}$/) }]);
-    expect(JSON.stringify(hashes)).not.toContain('fixture-secret-token');
-    expect(matchFingerprints('prefix=fixture-secret-token;suffix', hashes)).toEqual(['ACCESS_TOKEN']);
-    expect(matchFingerprints('tiny', hashes)).toEqual([]);
+  it('asks the auth plugin once and gets key names, never values', () => {
+    expect(scanText(f.ctx, 'prefix=fixture-secret-token;suffix')).toEqual(['ACCESS_TOKEN']);
+    expect(scanText(f.ctx, 'tiny and clean')).toEqual([]);
+    expect(JSON.stringify(scanText(f.ctx, 'prefix=fixture-secret-token'))).not.toContain('fixture-secret-token');
   });
   it('refuses a staged secret and scans binary blobs', () => {
     f.commit();
