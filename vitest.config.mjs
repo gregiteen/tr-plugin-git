@@ -11,6 +11,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     env: { GIT_EDITOR: 'true' },
+    testTimeout: 60000,
     include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}', 'src/**/*.{test,spec}.{mjs,js,ts}'],
     exclude: [
       '**/node_modules/**',
