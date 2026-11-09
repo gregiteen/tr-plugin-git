@@ -13,3 +13,17 @@ describe('registry', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('registry resilience', () => {
+  it('a module that fails to load disables only its own operation', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ops-'));
+    fs.writeFileSync(path.join(dir, 'good.mjs'), "export const operations = { good: { summary: 'ok', run: () => 0 } };");
+    fs.writeFileSync(path.join(dir, 'broken.mjs'), "import 'no-such-package-for-this-test'; export const operations = {};");
+    const r = await loadRegistry(dir);
+    expect(r.operations.good.summary).toBe('ok');
+    expect(r.operations.broken.broken).toBe(true);
+    expect(r.operations.broken.summary).toMatch(/^unavailable: /);
+    expect(r.operations.broken.run()).toBe(1);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

@@ -331,7 +331,15 @@ export async function loadRegistry(dir = OPS_DIR) {
   let files = [];
   try { files = readdirSync(dir).filter(f => f.endsWith('.mjs') && !f.includes('.spec.') && !f.includes('.test.')).sort(); } catch { /* no feature modules */ }
   for (const file of files) {
-    const mod = await import(pathToFileURL(path.join(dir, file)).href);
+    // One module that fails to load disables only its own operations; git and every other operation keep working.
+    let mod;
+    try { mod = await import(pathToFileURL(path.join(dir, file)).href); }
+    catch (error) {
+      const name = file.replace(/\.mjs$/, '');
+      if (!operations[name]) operations[name] = { summary: `unavailable: ${String(error.message).split('\n')[0]}`, usage: name, file, broken: true,
+        run: () => { console.error(`${name} is unavailable: ${error.message.split('\n')[0]}`); return 1; } };
+      continue;
+    }
     for (const [name, op] of Object.entries(mod.operations || {})) {
       if (operations[name]) throw new Error(`Operation "${name}" is defined twice (${file})`);
       operations[name] = { ...op, file };
