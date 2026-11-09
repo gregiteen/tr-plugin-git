@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { readdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const GIT_TIMEOUT_MS = 15000;
@@ -237,16 +238,21 @@ function printIdentity(r) {
   console.log('');
 }
 
-function usage() {
-  return `Usage: total-recall git-sentinel [operation] [--json]
-  audit | identity
-  diff [--patch] [--cached] [--base <ref>]
-  commit --message <text> [--all | <path>...]   (checks identity and conflicts)
-  push [git push arguments]                     (git's own push, arguments unchanged)
-  worktree list
-  worktree create <path> [--base <ref>]
-  worktree remove <path> [--force]
-  worktree-list | worktree-create | worktree-remove (separate operation effects)`;
+function usage(operations = {}) {
+  const features = Object.entries(operations).sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, op]) => `  ${(op.usage || name).split('\n')[0].padEnd(46)} ${op.summary}`).join('\n');
+  return `Usage: total-recall git-sentinel <command> [arguments] [--json]
+
+Every git command works here: anything that is not listed below runs git itself, with your
+arguments, git's hooks, output and exit status. Example: total-recall git-sentinel pull --rebase.
+Git's own help for a command: total-recall git-sentinel help <command>.
+
+Plugin operations:
+  audit | identity                               Repository state; commit identity and its history
+  diff --json [--patch] [--cached] [--base <ref>]  The card's diff (plain diff is git's)
+  commit -m <text> [--all | <path>...]           Commit after identity and conflict checks
+  worktree-list | worktree-create <path> [--base <ref>] | worktree-remove <path> [--force]
+${features ? features + '\n' : ''}  --help                                         This help; <operation> --help for one operation`;
 }
 
 function gitResult(args, cwd) {
@@ -333,14 +339,46 @@ function printAudit(r) {
 }
 
 /**
+ * Feature operations live in src/ops/<name>.mjs, one file per feature. Each module may export:
+ * - `operations`: { <name>: { summary, usage, run(args, ctx) } }; `run` returns an exit status.
+ * - `guards`: [{ name, before(args, ctx) }] run before git's own commands, in file order. `before`
+ *   returns nothing to allow, `{ args }` to rewrite the arguments, or `{ refuse: <message> }`.
+ * `ctx` is { cwd, env, json, git(args) -> spawnSync result with captured output }.
+ * Help is built from this registry, so every operation is in `--help`.
+ */
+const OPS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src', 'ops');
+export async function loadRegistry(dir = OPS_DIR) {
+  const operations = {}, guards = [];
+  let files = [];
+  try { files = readdirSync(dir).filter(f => f.endsWith('.mjs') && !f.includes('.spec.') && !f.includes('.test.')).sort(); } catch { /* no feature modules */ }
+  for (const file of files) {
+    const mod = await import(pathToFileURL(path.join(dir, file)).href);
+    for (const [name, op] of Object.entries(mod.operations || {})) {
+      if (operations[name]) throw new Error(`Operation "${name}" is defined twice (${file})`);
+      operations[name] = { ...op, file };
+    }
+    for (const guard of mod.guards || []) guards.push({ ...guard, file });
+  }
+  return { operations, guards };
+}
+
+function context(cwd, json) {
+  return {
+    cwd, env: process.env, json,
+    git: (args, options = {}) => spawnSync('git', args, { cwd, env: process.env, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER, ...options }),
+  };
+}
+
+/**
  * Plugin operations: audit, identity, help, the checked commit, the hyphenated worktree-* operations
  * and `diff` with --json or --base (the card's diff). Everything else is git's own CLI.
  * `commit` stays a plugin operation only in its checked form (-m/--message, -a/--all, paths).
  * Any other git commit flag (--amend, --fixup, -S and the rest) goes to git's own commit.
  */
-export function isPassthrough(args) {
+export function isPassthrough(args, featureOps = []) {
   const [first] = args;
   if (first === undefined) return false;
+  if (featureOps.includes(first)) return false;
   if (first.startsWith('-')) return !['--json', '--help', '-h'].includes(first);
   if (['audit', 'identity', 'worktree-list', 'worktree-create', 'worktree-remove'].includes(first)) return false;
   if (first === 'diff') return !args.includes('--json') && !args.some(a => a === '--base' || a.startsWith('--base='));
@@ -352,10 +390,25 @@ export async function run(argv = []) {
   // argv: ["node", "total-recall", "git-sentinel", "<subcommand>", ...flags]
   // Never process.exit(): a host running this in-process would be stopped too.
   const clean = Array.isArray(argv) ? argv.slice(3) : [];
+  const registry = await loadRegistry();
+  const cwd0 = process.cwd();
+  const featureOp = registry.operations[clean[0]];
+  if (featureOp && !(clean.includes('--help') || clean.includes('-h'))) {
+    const status = await featureOp.run(clean.slice(1).filter(a => a !== '--json'), context(cwd0, clean.includes('--json')));
+    process.exitCode = typeof status === 'number' ? status : 0;
+    return;
+  }
+  if (featureOp) { console.log(`total-recall git ${clean[0]} — ${featureOp.summary}\n${featureOp.usage || ''}`.trimEnd()); return; }
   // The whole git CLI: every command that is not a plugin operation runs git itself, with the
-  // caller's arguments unchanged, git's own hooks, output and exit status.
-  if (isPassthrough(clean)) {
-    const ran = spawnSync('git', clean, { cwd: process.cwd(), stdio: 'inherit', env: process.env });
+  // caller's arguments unchanged (unless a guard rewrites them), git's own hooks, output and exit status.
+  if (isPassthrough(clean, Object.keys(registry.operations))) {
+    let args = clean;
+    for (const guard of registry.guards) {
+      const verdict = await guard.before(args, context(cwd0, false));
+      if (verdict?.refuse) { console.error(`git ${args[0]} refused by ${guard.name}: ${verdict.refuse}`); process.exitCode = 1; return; }
+      if (verdict?.args) args = verdict.args;
+    }
+    const ran = spawnSync('git', args, { cwd: cwd0, stdio: 'inherit', env: process.env });
     if (ran.error) console.error(`git could not start: ${ran.error.message}`);
     process.exitCode = ran.status ?? 1;
     return;
@@ -370,7 +423,7 @@ export async function run(argv = []) {
   };
 
   if (wantsHelp) {
-    console.log(usage());
+    console.log(usage(registry.operations));
     return;
   }
   if (!VERBS.includes(action)) {
