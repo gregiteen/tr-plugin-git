@@ -22,6 +22,7 @@ describe('repository rules', () => {
     expect(await checkRules(['commit'], f.ctx)).toBeUndefined();
   });
   it('blocks project records only in public repositories and uses a verified cache on outage', async () => {
+    f.g('remote', 'add', 'origin', 'https://example.invalid/repo.git');
     mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
     f.write('docs/projects/tracker.md', 'internal'); f.g('add', 'docs');
     f.env.GIT_PLUGIN_TEST_VISIBILITY = 'PUBLIC';
@@ -33,6 +34,7 @@ describe('repository rules', () => {
     expect(await checkRules(['commit'], f.ctx)).toBeUndefined();
   });
   it('refuses unknown visibility without a cache', async () => {
+    f.g('remote', 'add', 'origin', 'https://example.invalid/repo.git');
     mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
     f.write('docs/projects/a', 'internal'); f.g('add', 'docs');
     f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
@@ -62,6 +64,11 @@ describe('repository rules', () => {
     f.commit('file', 'good work');
     expect(await checkRules(['push'], f.ctx)).toBeUndefined();
     expect((await checkRules(['push', 'origin', 'old-work'], f.ctx)).refuse).toContain('machine-derived');
+  });
+  it('allows project records in a repository with no remote, where nothing can be published', async () => {
+    mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
+    f.write('docs/projects/P_AUDIT.md', '# audit'); f.g('add', 'docs');
+    expect(await checkRules(['commit', '-m', 'plan'], f.ctx)).toBeUndefined();
   });
   it('checks the checked commit path after staging and does not commit a secret', async () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ KEY: 'test-secret-value' });
