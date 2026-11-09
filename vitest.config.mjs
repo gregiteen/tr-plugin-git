@@ -10,7 +10,8 @@ import { defineConfig } from 'vitest/config'
  */
 export default defineConfig({
   test: {
-    include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}'],
+    include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}', 'src/ops/**/*.spec.mjs'],
+    setupFiles: ['./test/phase2-setup.mjs'],
     exclude: [
       '**/node_modules/**',
       '**/.agent/**',
