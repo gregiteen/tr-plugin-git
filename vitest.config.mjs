@@ -13,6 +13,7 @@ export default defineConfig({
     env: { GIT_EDITOR: 'true' },
     testTimeout: 60000,
     include: ['*.{test,spec}.{mjs,js,ts}', 'test/**/*.{test,spec}.{mjs,js,ts}', 'src/**/*.{test,spec}.{mjs,js,ts}'],
+    setupFiles: ['./test/phase2-setup.mjs'],
     exclude: [
       '**/node_modules/**',
       '**/.agent/**',
