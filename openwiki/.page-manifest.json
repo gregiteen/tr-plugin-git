@@ -1,12 +1,33 @@
 {
   "schemaVersion": 1,
   "pages": {
-    "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:161fff748df8f423c4524fe7d195b0e5be603474de87b5fb682d0233745dcee5",
+    "/openwiki/architecture/git-plugin.md": {
+      "pageVersion": "sha256:4909cb9530238507ed51e04280360d27f689793bdf131c9263aee24c918a98bf",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "82a23385-9088-46e8-86ec-4e2d9210783a",
-      "gitHead": "e46c671243b09c0a2e17ccfc5077819817ec001c",
-      "sourceFingerprint": "sha256:71fbf5f6bdf9f702dd6551f9aef9de71886cf90faf9c3d33e4fe60528e98d042"
+      "completedRunId": "33f8233c-5e81-48e9-a375-03c27937a9dc",
+      "gitHead": "a6135dc139cc244e9638d783821a2f7db4cd6815",
+      "sourceFingerprint": "sha256:a6a6d2d7135f08bc3aed775a2e185415d0169e87a11a60d3cf0e58e640833f27"
+    },
+    "/openwiki/concepts/git-hygiene.md": {
+      "pageVersion": "sha256:fdad0df8d541094254e47201fc34967d497cb2df13bc71b12b04054a22aba68d",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "33f8233c-5e81-48e9-a375-03c27937a9dc",
+      "gitHead": "a6135dc139cc244e9638d783821a2f7db4cd6815",
+      "sourceFingerprint": "sha256:a6a6d2d7135f08bc3aed775a2e185415d0169e87a11a60d3cf0e58e640833f27"
+    },
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:305ea99a1e27d167cef5bdb14ae1566726b3f2a8ecf87ab4d695d148f16f631e",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "33f8233c-5e81-48e9-a375-03c27937a9dc",
+      "gitHead": "a6135dc139cc244e9638d783821a2f7db4cd6815",
+      "sourceFingerprint": "sha256:a6a6d2d7135f08bc3aed775a2e185415d0169e87a11a60d3cf0e58e640833f27"
+    },
+    "/openwiki/workflows/git-operations.md": {
+      "pageVersion": "sha256:db0d64530479726ac4ae60c681e0f5a67f9b2e552b5243fcb371f4f6d5edd977",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "33f8233c-5e81-48e9-a375-03c27937a9dc",
+      "gitHead": "a6135dc139cc244e9638d783821a2f7db4cd6815",
+      "sourceFingerprint": "sha256:a6a6d2d7135f08bc3aed775a2e185415d0169e87a11a60d3cf0e58e640833f27"
     }
   }
 }

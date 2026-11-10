@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:db0d64530479726ac4ae60c681e0f5a67f9b2e552b5243fcb371f4f6d5edd977",
+  "claims": [
+    {
+      "id": "claim_68f3579d2fc045ff968bd02cc201a198",
+      "statement": "The Git plugin provides operations for auditing Git repositories, checking commit identities, generating diffs, and managing worktrees.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1ca531a81c344c5b7b15b68b735c88e",
+      "statement": "The `audit` operation collects a comprehensive report on the state of a Git repository, including cleanliness, upstream status, and stash stack.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    },
+    {
+      "id": "claim_45e69b0a5f6d43ec9a71e82dc3e83d06",
+      "statement": "The `identity` operation checks the configured Git identity (name and email) and scans the repository's history for machine-derived email addresses.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    },
+    {
+      "id": "claim_73ed68a1313f4da7a2dd5aefc24d8419",
+      "statement": "The `diff` operation generates a diff between the working directory and the index, or between the working directory and a specified base commit.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    },
+    {
+      "id": "claim_71694fad7e424347b8a12c785c54ebdf",
+      "statement": "The plugin supports managing Git worktrees through operations like `worktree-list`, `worktree-create`, and `worktree-remove`.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ad910021f104cf2b09e9abeda632c1f",
+      "statement": "Any Git command not explicitly handled by the plugin is passed through to the native Git executable.",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:5ee391d539525cef3189d5fd5102a4f68faa4d515b975ee08013833017b35c19"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-09T19:00:21.953Z"
+  }
+}

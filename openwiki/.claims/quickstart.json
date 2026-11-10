@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:161fff748df8f423c4524fe7d195b0e5be603474de87b5fb682d0233745dcee5",
+  "pageVersion": "sha256:305ea99a1e27d167cef5bdb14ae1566726b3f2a8ecf87ab4d695d148f16f631e",
   "claims": [
     {
       "id": "claim_bf4842ecc4f4440d964ce39cfd013511",
@@ -8,13 +8,13 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:1a246dd21ee13f8156a119a65d08359a919bfdb7cdf0d606c7835848038c1930"
+          "version": "repo-file-v1:sha256:ac4209a16524f862e3fc54374011dd3b00d5ab9f9cd5f1f27aff4d6064073dd6"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-08T04:00:57.749Z"
+    "at": "2026-11-09T19:00:21.953Z"
   }
 }

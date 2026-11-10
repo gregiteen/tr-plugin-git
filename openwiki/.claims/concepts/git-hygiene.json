@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fdad0df8d541094254e47201fc34967d497cb2df13bc71b12b04054a22aba68d",
+  "claims": [
+    {
+      "id": "claim_482ad14b5331472eb4caa528f1e5b3cf",
+      "statement": "Git hygiene involves best practices for maintaining atomic commits, proper commit identity, branch management, rebasing vs. merging, audit and review, and repository state.",
+      "evidence": [
+        {
+          "resource": "repo://.gitignore",
+          "version": "repo-file-v1:sha256:3c5ea282794b2b23efd76d1f8c91798b54873eceec43d5683994378cf761ff8d"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-09T19:00:21.953Z"
+  }
+}
