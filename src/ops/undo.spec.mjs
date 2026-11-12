@@ -28,6 +28,18 @@ describe('undo snapshots', () => {
     expect(ledger.map(e => e.type)).toEqual(['git.snapshot', 'git.snapshot', 'git.undo']);
     expect(f.g('for-each-ref', '--format=%(refname)', 'refs/git-plugin/undo')).toContain('refs/git-plugin/undo');
   });
+  it('snapshots a conflicted merge so a side can be taken, and undo brings the conflicted file back', async () => {
+    f.g('checkout', '-qb', 'side'); f.write('file', 'side\n'); f.g('commit', '-qam', 'side');
+    f.g('checkout', '-q', 'main'); f.write('file', 'main\n'); f.g('commit', '-qam', 'main');
+    expect(f.ctx.git(['merge', 'side']).status).not.toBe(0);
+    const conflicted = readFileSync(path.join(f.cwd, 'file'), 'utf8');
+    expect(conflicted).toContain('<<<<<<<');
+    expect(await before('checkout', '--theirs', '--', 'file')).toBeUndefined();
+    f.g('checkout', '--theirs', '--', 'file');
+    expect(readFileSync(path.join(f.cwd, 'file'), 'utf8')).toBe('side\n');
+    expect(await operations.undo.run([], f.ctx)).toBe(0);
+    expect(readFileSync(path.join(f.cwd, 'file'), 'utf8')).toBe(conflicted);
+  });
   it('restores untracked files after clean without changing the index', async () => {
     f.write('untracked', 'keep me\n');
     const index = f.g('write-tree');
