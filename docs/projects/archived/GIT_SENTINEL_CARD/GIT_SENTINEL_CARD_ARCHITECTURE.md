@@ -78,3 +78,15 @@ Extend `cli.mjs`. Git runs through array arguments with no shell. Keep `audit` a
 Use Git's argument-vector calls and NUL-delimited machine formats. Parse and validate requested modes and refs before calling Git. Separate worktree listing from creation/removal at the operation boundary so read-only contexts cannot mutate. Patch and status consumers need the same source identity and error semantics.
 
 Declare each worktree path as a required positional CLI argument in the owner manifest. Keep the bundled manifest aligned with that owner contract.
+
+## GS-UI · Repository Home and SSSS operation blocks
+
+The sandboxed Home uses the authenticated command bridge for `audit`, `worktree-list`, and explicitly requested `diff` statistics. `worktree-list` also reports the current worktree root when available, so the UI can distinguish the current and main worktrees from removable linked trees. Create and remove use their separately declared commands with explicit confirmation and argument arrays. Home sends ordinary removal without force.
+
+The comparison disclosure exposes its expanded state to assistive technology. Its action button and the create confirmation use the command bridge without form navigation.
+
+Build the SSSS catalog from the seven real owner operations. Bind status fields and result flags where practical. Keep worktree paths, author email addresses, and patch content out of selection metadata.
+
+## Focused operator blocks — 2026-11-08
+
+Store focused SSSS blocks in `ui/chunks` and reuse the owner commands, selected-brain access policy and existing design. Bind only verified output pointers. Keep privileged and sensitive controls behind existing safeguards.

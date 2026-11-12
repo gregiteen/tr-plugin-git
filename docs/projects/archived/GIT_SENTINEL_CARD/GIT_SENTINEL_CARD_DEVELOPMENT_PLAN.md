@@ -50,6 +50,17 @@ Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-laun
 2. Verify repository and linked-worktree lifecycle on the Mac mini, including dirty removal denial, unknown upstream and missing/failed Git. Run through the installed CLI before wiring new actions to the card.
 3. Correct both positional path declarations by hand. Verify installed help and the core bundled manifest check.
 
+## GS-UI · Repository Home and SSSS operation blocks
+
+1. Declare and package the native Home and root design. Retire the legacy card and keep Auth session verification.
+2. Use actual audit, diff, and worktree results. Extend worktree listing with the current root and test the existing CLI lifecycle in disposable Git repositories.
+3. Hand-author and validate seven SSSS blocks. Verify the candidate native host contract and inspect the offline package.
+4. Exercise the sandboxed Home against a disposable repository, including creation, confirmed clean removal, and dirty removal refusal.
+
+## Focused operator blocks — 2026-11-08
+
+Author distinct blocks for repository state, review, comparison, identity and worktrees. Validate them through the installed owner and run the package's existing tests. Exercise safe installed workflows and record separate evidence for any unavailable provider path.
+
 ## Commit operation — 2026-11-09 (A-003)
 
 1. Add `commit --message <text> [--all] [<path>...]`: refuse a missing or machine-derived identity, refuse unresolved conflicts, stage `--all` or the named paths, refuse an empty commit, run the repository's own hooks, never push. Report the new commit, its files and author (`--json`).

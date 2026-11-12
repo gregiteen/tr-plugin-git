@@ -248,7 +248,13 @@ describe('git plugin', () => {
     };
     const created = await invoke('worktree-create', tree, '--base', 'main');
     expect(created).toMatchObject({ ok: true, detached: true, path: fs.realpathSync(tree) });
-    expect((await invoke('worktree-list')).worktrees).toEqual(expect.arrayContaining([expect.objectContaining({ path: created.path, detached: true })]));
+    const inventory = await invoke('worktree-list');
+    expect(inventory.current).toBe(fs.realpathSync(repo));
+    expect(inventory.worktrees).toEqual(expect.arrayContaining([expect.objectContaining({ path: created.path, detached: true })]));
+    process.chdir(tree);
+    expect((await invoke('worktree-list')).current).toBe(created.path);
+    expect((await invoke('worktree-remove', tree)).ok).toBe(false);
+    process.chdir(repo);
     fs.writeFileSync(path.join(tree, 'a.txt'), 'keep changes\n');
     expect((await invoke('worktree-remove', tree)).ok).toBe(false);
     expect(fs.readFileSync(path.join(tree, 'a.txt'), 'utf8')).toBe('keep changes\n');
