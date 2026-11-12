@@ -44,3 +44,7 @@ One git entry point for every agent and every machine: `total-recall git`. It ru
 - R2: every name in `git --list-cmds=main,others,nohelpers` runs through `total-recall git` with identical exit codes on a fixture repo.
 - R5: `total-recall git ls-remote` against a private repository succeeds on the Mac mini, the droplet and the MacBook with no gh login and no plaintext file.
 - R6/R7: `cli --all-nodes --json` shows every node, and after `cli update` each node reports 0 versions behind or a stated reason.
+
+## UNMERGED-01 (2026-11-12)
+
+`total-recall git unmerged [--registered] [--json]` lists local branches with commits the default branch lacks (rebased or cherry-picked commits count as landed), linked worktrees with uncommitted changes, and detached worktrees with commits on no branch. Stale worktree records and branches kept on purpose (`totalrecall.keepBranch`) are shown, not counted. Its JSON is `{ ok, outstanding, summary, repositories }`; the plugin declares it as `startup_check`, so core shows it in `startup check` and `brief`. `fleet` rows carry the unmerged count. The firewall names its failure cause without quoting child output. A registered folder that is not a git repository is marked `notRepository` and is not a failure; a registered path that is gone is.

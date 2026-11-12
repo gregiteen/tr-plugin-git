@@ -37,6 +37,16 @@ describe('secret firewall', () => {
     expect(checkSecrets(['commit', '-h'], f.ctx)).toBeUndefined();
     expect(checkSecrets(['status'], f.ctx)).toBeUndefined();
   });
+  it('names the cause when auth gives no result, without quoting its output', () => {
+    f.commit(); f.write('file', 'clean'); f.g('add', 'file');
+    f.env.GIT_PLUGIN_TEST_AUTH_INACTIVE = '1';
+    expect(checkSecrets(['commit'], f.ctx)?.refuse).toBe('Secret firewall could not complete: the auth plugin is turned off for this repository; run total-recall plugin on auth. Check auth store and repository access.');
+    delete f.env.GIT_PLUGIN_TEST_AUTH_INACTIVE;
+    f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
+    const refused = checkSecrets(['commit'], f.ctx)?.refuse;
+    expect(refused).toContain('auth secret scan exited 1 without a result');
+    expect(refused).not.toContain('Fixture service failure');
+  });
   it('finds the secret after global git options', () => {
     f.commit(); f.write('file', 'fixture-secret-token'); f.g('add', 'file');
     expect(checkSecrets(['-C', f.cwd, 'commit', '--amend'], f.ctx)?.refuse).toContain('ACCESS_TOKEN');

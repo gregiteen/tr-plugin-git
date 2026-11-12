@@ -25,3 +25,7 @@ R13–R19.
 - Core repository has another session's uncommitted work; touch only the named lines.
 - Changing global git config on a node affects every tool on it; verify sign-in before removing old helpers.
 - Droplet is production; git upgrades there touch no serving process, but the update source needs Greg's decision.
+
+## UNMERGED-01 (2026-11-12)
+
+1. `unmerged` op with specs on temporary repositories (landed, cherry-picked, worktrees, detached, prunable, kept, origin default, registered, summary bound). 2. fleet count and non-repository handling. 3. Firewall cause. 4. Manifest: subcommand and `startup_check`; README; version 2.1.0. 5. Install into the shared folder and bundle into Total Recall's scaffold with its core `startup_check` support.

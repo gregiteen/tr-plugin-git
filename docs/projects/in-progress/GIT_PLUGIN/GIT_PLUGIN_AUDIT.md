@@ -134,3 +134,9 @@ The plugin reports hygiene well but cannot perform git work, so agents bypass it
 - [x] Baseline tests run before further changes, results in section 8
 - [x] Every finding has a severity and a disposition
 - [x] `Audit Status` set to Complete and the audited commit recorded
+
+## UNMERGED-01 — Work that never reached the default branch (2026-11-12)
+
+Nothing reported branches or worktrees whose work was not in the default branch. `fleet` flagged only clean linked worktrees with a HEAD older than 30 days. Total Recall's drawer UI sat on the unpushed branch `codex/plugin-workspaces` with 256 uncommitted paths in a worktree for four days, beside about 35 plugin worktrees (mostly detached HEADs with uncommitted changes), and no status showed it. A sweep of the 64 registered paths on the Mac mini finds 47 such branches and worktrees in about 37 repositories.
+
+Two defects were found while landing it. `secret-firewall.mjs` caught every failure as "Secret firewall could not complete", hiding the cause (here, auth turned off for the worktree's project brain). `fleet` reported registered brains that are not git repositories (personal workspace brains, plain folders: 15 on the Mac mini) as unavailable repositories, so it could never report ok.

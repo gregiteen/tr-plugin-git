@@ -7,6 +7,9 @@ const emit = value => process.stdout.write(JSON.stringify(value));
 if (process.env.GIT_PLUGIN_TEST_SERVICE_FAIL === '1') {
   process.stderr.write('Fixture service failure');
   process.exitCode = 1;
+} else if (process.env.GIT_PLUGIN_TEST_AUTH_INACTIVE === '1' && args[0] === 'auth') {
+  process.stderr.write('Error executing plugin command: Plugin auth is inactive; run total-recall plugin on auth');
+  process.exitCode = 1;
 } else if (args[0] === 'auth' && args[2] === 'list') emit({ keys: Object.keys(secrets).map(key => ({ key, set: true })) });
 else if (args[0] === 'auth' && args[2] === 'scan') {
   const text = fs.readFileSync(0, 'utf8');

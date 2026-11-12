@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
@@ -15,6 +16,11 @@ describe('fleet and where', () => {
     f.env.GIT_PLUGIN_REGISTRY_FILE = path.join(f.cwd, 'registry.json');
     writeFileSync(f.env.GIT_PLUGIN_REGISTRY_FILE, JSON.stringify([{ path: f.cwd }, { path: f.cwd }]));
     expect(registeredRepositories(f.ctx)).toEqual([f.cwd]);
+  });
+  it('counts branches and worktrees that hold work outside the default branch', () => {
+    expect(inspectRepository(f.cwd, f.ctx).unmerged).toBe(0);
+    f.g('checkout', '-qb', 'side'); f.commit('side', 'work'); f.g('checkout', '-q', 'main');
+    expect(inspectRepository(f.cwd, f.ctx).unmerged).toBe(1);
   });
   it('reports dirty and unknown sync state without an upstream', async () => {
     f.write('new file', 'dirty');
@@ -66,6 +72,15 @@ describe('fleet and where', () => {
     expect(result().nodes[0].repositories[0].dirty).toBeNull();
     expect(await operations.where.run(['deadbeef', '--local'], f.ctx)).toBe(1);
     expect(result().nodes[0].repositories).toEqual([]);
+  });
+  it('marks a registered folder that is not a git repository without failing', async () => {
+    const plain = mkdtempSync(path.join(os.tmpdir(), 'git-plain-brain-'));
+    try {
+      f.env.GIT_PLUGIN_TEST_REPOS = JSON.stringify([f.cwd, plain]);
+      expect(await operations.fleet.run([], f.ctx)).toBe(0);
+      expect(result().nodes[0].repositories[1]).toMatchObject({ path: plain, notRepository: true });
+      expect(result().nodes[0].errors).toEqual([]);
+    } finally { rmSync(plain, { recursive: true, force: true }); }
   });
   it('rejects malformed registry paths instead of dropping them', () => {
     f.env.GIT_PLUGIN_TEST_REPOS = JSON.stringify(['relative/repository']);

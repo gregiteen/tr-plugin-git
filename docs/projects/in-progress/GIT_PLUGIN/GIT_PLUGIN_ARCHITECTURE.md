@@ -41,3 +41,7 @@ It is saved per node as JSON in the plugin's state directory (`~/.agent/skills/t
 
 ## 6. Phase 2 and 3 building blocks
 SSSS events (`git.snapshot`, `git.commit_context`, `git.push_approved`) in the repository's brain carry undo snapshots, commit context for `why`, and push approvals. The secret firewall gets fingerprints (HMAC with a per-node salt) from the auth plugin; values never leave the auth store. Fleet and `where` use mesh exec and the project registry.
+
+## UNMERGED-01 (2026-11-12)
+
+`src/ops/unmerged.mjs` owns the rule. Default branch: `refs/remotes/origin/HEAD`, else `main`, `master`, `init.defaultBranch`; both the local and origin refs count. Per branch: `rev-list --no-merges <tip> --not <default refs>` intersected with `git cherry <default> <tip>` `+` lines. Worktrees come from `worktree list --porcelain -z`; the primary checkout on the default branch is skipped (ongoing work there is `audit`/`fleet` territory). `fleet.mjs` exports `registeredPathState` (missing, not-a-repository, repository), used by fleet, where and unmerged. Never fetches. `secret-firewall.mjs` maps known stderr causes to fixed messages (`scanFailure`) and never forwards child output.
