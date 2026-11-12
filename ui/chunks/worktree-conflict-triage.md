@@ -1,6 +1,6 @@
 ---
 type: ui-chunk:chunk
-plugin: git-sentinel
+plugin: git
 id: worktree-conflict-triage
 title: Triage conflicts in a linked checkout
 description: Find unresolved conflicts and distinguish them from staged, unstaged and untracked work before opening a diff.

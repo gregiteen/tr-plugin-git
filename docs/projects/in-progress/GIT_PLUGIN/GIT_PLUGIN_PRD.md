@@ -1,0 +1,50 @@
+# GIT_PLUGIN — Product Requirements
+
+> **Project Prefix**: `GIT_PLUGIN`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Claude Code (Opus 5.5), Mac mini
+> **Date**: 2026-11-09
+> **Based on audit**: GIT_PLUGIN_AUDIT.md (Complete)
+
+## 1. Summary
+One git entry point for every agent and every machine: `total-recall git`. It runs every git command, signs in from the auth store, records and updates the git CLI on every mesh node, and adds checks and context no other git tool has, built on SSSS events, the auth store, the mesh and memory.
+
+## 2. Requirements
+
+### Phase 1 — what Greg asked for (A-101..A-105, A-003)
+- **R1 Name.** Plugin id and command `git`; repo `tr-plugin-git`; card tag `tr-git-card`; no "sentinel" in active code, docs, rules or the core bundled copy. Archived history keeps its old wording.
+- **R2 Every command.** `total-recall git <command> [args]` runs the installed git with the same arguments, stdin, stdout, stderr, TTY and exit code, for all of git's commands. Plugin operations (`audit`, `identity`, `cli`, `auth`) take precedence only where git has no command of that name; `commit` and `push` keep git's own flags and add checks before running.
+- **R3 Gate.** The gate claims every raw `git …` call and names the `total-recall git` equivalent.
+- **R4 Commit checks.** Refuse a missing or machine-derived identity, unresolved conflicts and a detached HEAD before git runs; then run git's own `commit` with the caller's arguments; hooks run; never push.
+- **R5 Sign-in through auth.** The plugin is git's credential helper. `get` returns the credential mapped to the host (default `github.com` → `github_token`) from the one auth store; `store`/`erase` are ignored (the auth store is the only place to change it). Plugin-run git always uses the helper; `total-recall git auth setup` makes raw git on the node use it too and removes plaintext stores (`~/.git-credentials`) only after a verified sign-in. `auth status` proves sign-in with a live read against the remote, never printing a secret.
+- **R6 CLI metadata.** `total-recall git cli` records the git CLI itself on each node: version, resolved path, install source (Homebrew, apt, Apple Command Line Tools, other), build options, latest upstream release (git/git tags), release-notes link, versions behind, and when it was checked. It is saved per node and readable with `--json`; `--all-nodes` reads every mesh node.
+- **R7 Keep git updated.** `cli update` upgrades git through the node's installer; a per-node scheduled task runs the check and the update daily, and reports what it could not update. Drift is never silent.
+
+### Phase 2 — safety and fleet
+- **R8 Secret firewall.** Before commit and push, compare the staged diff and outgoing commits against fingerprints of every value in the auth store; refuse on a match, naming the key, never the value.
+- **R9 Undo.** Before destructive commands (`reset --hard`, `checkout -- <paths>`/`restore`, `clean`, `branch -D`, `stash drop|clear`, `rebase`, `filter-branch`, `update-ref -d`), snapshot refs and the working tree and record an SSSS event; `git undo [<event>]` restores it.
+- **R10 Force-push guard.** `push --force` becomes `--force-with-lease`; deleting a remote branch needs `--reason`, recorded.
+- **R11 Rules at commit and push.** Refuse workflow files (`.github/workflows`), internal project records in public repositories, machine identities, and pushes without a recorded go-ahead; push takes the whole repository.
+- **R12 Fleet.** `git fleet` reports dirty, unpushed, behind, diverged, stale stashes and abandoned worktrees across every registered repository on every node. `git where <commit>` lists the machines, checkouts and deploys that contain a commit.
+
+### Phase 3 — context and agents
+- **R13 `git why <file>:<line>`.** Blame plus the session, tracker item, decision and rules recorded at commit time.
+- **R14 Session-grouped commits.** Group a dirty tree into commits by the agent session that wrote each change; warn when two sessions touch the same lines.
+- **R15 Intent messages.** Draft commit messages from the tracker item, diff and action log, with attribution lines.
+- **R16 Memory on commit.** Feed the repository's memory and OpenWiki refresh from commits.
+- **R17 Agent bisect.** `git bisect run` driven by the repository's code-quality gates through Metaharness.
+- **R18 Conflict help.** Propose resolutions from both sides' recorded intent through the decision plugin; apply only on approval.
+- **R19 Hand-off bundle.** Pack a branch, its tracker and related memory as one SSSS bundle.
+
+## 3. Non-goals
+- No per-command metadata catalog (Greg, 2026-11-09).
+- No push, deploy or history rewrite without Greg's word.
+
+## 4. Acceptance
+- R2: every name in `git --list-cmds=main,others,nohelpers` runs through `total-recall git` with identical exit codes on a fixture repo.
+- R5: `total-recall git ls-remote` against a private repository succeeds on the Mac mini, the droplet and the MacBook with no gh login and no plaintext file.
+- R6/R7: `cli --all-nodes --json` shows every node, and after `cli update` each node reports 0 versions behind or a stated reason.
+
+## UNMERGED-01 (2026-11-12)
+
+`total-recall git unmerged [--registered] [--json]` lists local branches with commits the default branch lacks (rebased or cherry-picked commits count as landed), linked worktrees with uncommitted changes, and detached worktrees with commits on no branch. Stale worktree records and branches kept on purpose (`totalrecall.keepBranch`) are shown, not counted. Its JSON is `{ ok, outstanding, summary, repositories }`; the plugin declares it as `startup_check`, so core shows it in `startup check` and `brief`. `fleet` rows carry the unmerged count. The firewall names its failure cause without quoting child output. A registered folder that is not a git repository is marked `notRepository` and is not a failure; a registered path that is gone is.

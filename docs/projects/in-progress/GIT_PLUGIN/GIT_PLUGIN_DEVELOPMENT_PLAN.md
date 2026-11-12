@@ -1,0 +1,31 @@
+# GIT_PLUGIN — Development Plan
+
+> **Project Prefix**: `GIT_PLUGIN`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Claude Code (Opus 5.5), Mac mini
+> **Date**: 2026-11-09
+> **Based on**: GIT_PLUGIN_ARCHITECTURE.md
+
+## Phase 1
+1. **P1.1 Commit as checked passthrough.** Rework `commitChanges` into pre-checks (identity, conflicts, detached HEAD) followed by git's own `commit` with the caller's arguments. Specs: refusals, hooks, git's own flags (`-m`, `-a`, `--amend`, paths).
+2. **P1.2 Passthrough.** Dispatch everything else to the real git, no shell, inherited stdio, exit code preserved. Spec: every name in `git --list-cmds=main,others,nohelpers` dispatches (help/usage exit codes match raw git), a TTY-free run of `log`, `status`, `rev-parse`, a failing command's exit code.
+3. **P1.3 Sign-in.** `credential-helper`, `auth status|setup|map`, `GIT_CONFIG_*` injection for plugin-run git. Specs with a stub auth command; live check `ls-remote` against a private repository.
+4. **P1.4 CLI metadata and update.** `cli [--json] [--all-nodes]`, `cli update [--scheduled]`, saved per node, SSSS event, manifest task. Specs with fixture outputs; live run on all three nodes.
+5. **P1.5 Gate.** Single raw-git claim. Verify with the preflight gate check on a raw `git status`.
+6. **P1.6 Rename.** Owner, repository, core bundled copy, frontend, script, rules, registry, symlink.
+7. **P1.7 Roll out.** Install on every mesh node, `auth setup` on each, `cli update` on each, verify, then redo the ssss-projects commit check through `total-recall git`.
+
+## Phase 2
+R8 secret firewall, R9 undo, R10 force-push guard, R11 rules at commit and push, R12 fleet and where.
+
+## Phase 3
+R13–R19.
+
+## Risks
+- Core repository has another session's uncommitted work; touch only the named lines.
+- Changing global git config on a node affects every tool on it; verify sign-in before removing old helpers.
+- Droplet is production; git upgrades there touch no serving process, but the update source needs Greg's decision.
+
+## UNMERGED-01 (2026-11-12)
+
+1. `unmerged` op with specs on temporary repositories (landed, cherry-picked, worktrees, detached, prunable, kept, origin default, registered, summary bound). 2. fleet count and non-repository handling. 3. Firewall cause. 4. Manifest: subcommand and `startup_check`; README; version 2.1.0. 5. Install into the shared folder and bundle into Total Recall's scaffold with its core `startup_check` support.

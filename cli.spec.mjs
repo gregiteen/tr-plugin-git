@@ -1,18 +1,19 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { collectAudit, collectIdentity, parsePorcelainZ, run } from './cli.mjs';
+import { collectAudit, collectIdentity, isPassthrough, parsePorcelainZ, run } from './cli.mjs';
 
 const gitEnv = {
   ...process.env,
   GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com',
   GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
 };
+const CLI = new URL('./cli.mjs', import.meta.url).href;
 const g = (cwd, ...args) => execFileSync('git', args, { cwd, env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 
-describe('git-sentinel', () => {
+describe('git plugin', () => {
   let tmp;
   let repo;
   const origCwd = process.cwd();
@@ -52,6 +53,51 @@ describe('git-sentinel', () => {
     g(repo, 'add', '--', name);
     g(repo, 'commit', '-q', '-m', `add ${name}`);
   };
+
+  it('push runs git push with the caller arguments and returns git exit status', async () => {
+    commit();
+    const remote = path.join(tmp, 'remote.git');
+    g(tmp, 'init', '-q', '--bare', remote);
+    g(repo, 'remote', 'add', 'origin', remote);
+    process.chdir(repo);
+    await run(['node', 'total-recall', 'git', 'push', '-q', 'origin', 'main']);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(g(remote, 'rev-parse', 'main').trim()).toBe(g(repo, 'rev-parse', 'HEAD').trim());
+    process.exitCode = undefined;
+    await run(['node', 'total-recall', 'git', 'push', '-q', 'nowhere', 'main']);
+    expect(process.exitCode).not.toBe(0);
+  });
+
+  it('every git command dispatches to git with the same exit status as raw git', async () => {
+    const cmds = execFileSync('git', ['--list-cmds=main,others,nohelpers'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    expect(cmds.length).toBeGreaterThan(100);
+    for (const cmd of ['status', 'log', 'branch', 'tag', 'stash', 'merge', 'rebase', 'pull', 'fetch', 'cherry-pick', 'reset', 'switch', 'remote', 'worktree']) {
+      expect(cmds).toContain(cmd);
+      expect(isPassthrough([cmd, '-h'])).toBe(true);
+    }
+    for (const cmd of ['audit', 'identity', 'worktree-list']) expect(isPassthrough([cmd])).toBe(false);
+    expect(isPassthrough(['diff', '--json'])).toBe(false);
+    expect(isPassthrough(['diff', 'HEAD~1'])).toBe(true);
+    // commit is a registry operation: the plugin checks it, then runs git's own commit.
+    expect(isPassthrough(['commit', '-m', 'x', '--all'], ['commit'])).toBe(false);
+    commit();
+    process.chdir(repo);
+    for (const cmd of cmds.filter(c => !['credential-cache--daemon', 'daemon', 'http-backend', 'upload-pack', 'receive-pack', 'upload-archive', 'shell', 'instaweb', 'gui', 'gitk', 'citool', 'difftool', 'mergetool', 'web--browse', 'p4', 'svn', 'cvsserver', 'cvsimport', 'cvsexportcommit', 'archimport', 'imap-send', 'send-email', 'request-pull', 'quiltimport'].includes(c))) {
+      const raw = spawnSync('git', [cmd, '-h'], { cwd: repo, stdio: 'ignore', timeout: 10000 }).status;
+      const out = spawnSync(process.execPath, ['--input-type=module', '-e', `import('${CLI}').then(m => m.run(['node','total-recall','git','${cmd}','-h'])).then(() => process.exit(process.exitCode ?? 0))`], { cwd: repo, stdio: 'ignore', timeout: 10000 }).status;
+      expect([cmd, out]).toEqual([cmd, raw]);
+    }
+  }, 120000);
+
+  it('passthrough preserves a failing git command exit status and runs git log', async () => {
+    commit();
+    process.chdir(repo);
+    await run(['node', 'total-recall', 'git', 'log', '--oneline', '-1']);
+    expect(process.exitCode ?? 0).toBe(0);
+    await run(['node', 'total-recall', 'git', 'rev-parse', '--verify', 'no-such-ref']);
+    expect(process.exitCode).toBe(128);
+    process.exitCode = undefined;
+  });
 
   it('counts a worktree-only modification as unstaged (leading space preserved)', () => {
     commit();
@@ -124,7 +170,7 @@ describe('git-sentinel', () => {
     process.chdir(outside);
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await run(['node', 'tr', 'git-sentinel', 'audit', '--json']);
+    await run(['node', 'tr', 'git', 'audit', '--json']);
     expect(process.exitCode).toBe(1);
     expect(JSON.parse(out.mock.calls[0][0])).toMatchObject({ ok: false });
   });
@@ -147,26 +193,26 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    await run(['node', 'tr', 'git-sentinel', 'audit', '--json']);
+    await run(['node', 'tr', 'git', 'audit', '--json']);
     expect(JSON.parse(out.mock.calls[0][0])).toMatchObject({ branch: 'main', unstagedFiles: 1, stagedFiles: 0 });
     expect(process.exitCode).toBe(origExit);
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel']);
+    await run(['node', 'tr', 'git']);
     expect(out.mock.calls.flat().join('\n')).toContain('No upstream configured');
     expect(out.mock.calls.flat().join('\n')).not.toContain('Up to date');
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel', 'diff']);
+    await run(['node', 'tr', 'git', 'diff', '--json']);
     expect(out.mock.calls.flat().join('\n')).toContain('a.txt');
 
     out.mockClear();
-    await run(['node', 'tr', 'git-sentinel', 'help']);
+    await run(['node', 'tr', 'git', '--help']);
     expect(out.mock.calls[0][0]).toContain('Usage');
 
-    await run(['node', 'tr', 'git-sentinel', 'bogus']);
-    expect(process.exitCode).toBe(2);
-    expect(err).toHaveBeenCalled();
+    // Not a plugin operation, so git itself answers: an unknown git command exits 1.
+    await run(['node', 'tr', 'git', 'bogus']);
+    expect(process.exitCode).toBe(1);
   });
 
   it('returns the actual staged, unstaged and base-relative patches and rejects invalid input', async () => {
@@ -178,7 +224,7 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const read = async (...args) => {
       process.exitCode = 0;
-      await run(['node', 'tr', 'git-sentinel', 'diff', ...args, '--json']);
+      await run(['node', 'tr', 'git', 'diff', ...args, '--json']);
       return JSON.parse(out.mock.calls.at(-1)[0]);
     };
     expect((await read('--patch')).patch).toMatch(/-staged\n\+working/);
@@ -197,10 +243,10 @@ describe('git-sentinel', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const invoke = async (...args) => {
       process.exitCode = 0;
-      await run(['node', 'tr', 'git-sentinel', ...args, '--json']);
+      await run(['node', 'tr', 'git', ...args, '--json']);
       return JSON.parse(out.mock.calls.at(-1)[0]);
     };
-    const created = await invoke('worktree', 'create', tree, '--base', 'main');
+    const created = await invoke('worktree-create', tree, '--base', 'main');
     expect(created).toMatchObject({ ok: true, detached: true, path: fs.realpathSync(tree) });
     const inventory = await invoke('worktree-list');
     expect(inventory.current).toBe(fs.realpathSync(repo));
@@ -217,4 +263,6 @@ describe('git-sentinel', () => {
     expect(await invoke('worktree-remove', tree, '--force')).toMatchObject({ ok: true, removed: true });
     expect(fs.existsSync(tree)).toBe(false);
   });
+
+  // Commit behavior is specified in src/ops/commit.spec.mjs (R4: git's own commit after the checks).
 });

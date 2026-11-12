@@ -69,6 +69,7 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 - [ ] GS-B02. Verify current audit/identity in a disposable linked worktree and installed host. Keep local upstream freshness distinct from a remote check before card acceptance.
 
 - [x] GS-R3. Validate shared and bundled worktree path declarations.
+- [ ] GS-C01. Add the `commit` operation and the `git commit` gate claim (A-003); spec it and verify through the installed CLI.
 
 ## Action Log
 
@@ -98,3 +99,5 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | --- | --- | --- | --- |
 | 2026-11-08T23:05Z | Codex | Audited authenticated dashboard read and installed chunk catalog | 7 blocks, no missing operations or catalog diagnostics. The local read returned exit 0. |
 | 2026-11-08T23:16Z | Codex | Validated 9 blocks, verified package contents and exercised the installed dashboard runner | Installed audit and worktree-list returned exit 0. Worktree registration included the current checkout. Every declared operation remains covered with zero catalog diagnostics. |
+
+> **Superseded 2026-11-09** by `in-progress/GIT_PLUGIN/`. Open items (GS-B02, GS-C01, card viewport checks, push/publication) were transferred to `GIT_PLUGIN_PROJECT_TRACKER.md`. Archival does not mean those items are complete.

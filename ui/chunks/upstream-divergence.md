@@ -1,6 +1,6 @@
 ---
 type: ui-chunk:chunk
-plugin: git-sentinel
+plugin: git
 id: upstream-divergence
 title: Check branch divergence before integration
 description: Review upstream state and local ahead or behind counts before choosing a branch integration action.

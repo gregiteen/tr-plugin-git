@@ -1,0 +1,47 @@
+# GIT_PLUGIN — Architecture
+
+> **Project Prefix**: `GIT_PLUGIN`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Claude Code (Opus 5.5), Mac mini
+> **Date**: 2026-11-09
+> **Based on**: GIT_PLUGIN_PRD.md
+
+## 1. Dispatch
+`run(argv)` takes the first word after `git`:
+1. Plugin operations with no git command of the same name: `audit`, `identity`, `cli`, `auth`, `credential-helper` (the helper entry), later `fleet`, `where`, `why`, `undo`.
+2. Checked git commands: `commit` (R4), later `push` (R8–R11) and the destructive set (R9). Checks run first; then the real command runs with the caller's arguments unchanged.
+3. Everything else: passthrough.
+
+Passthrough runs `execFileSync`/`spawnSync` of the resolved git binary, no shell, `stdio: 'inherit'`, the caller's cwd and environment, and returns git's exit status as `process.exitCode`. Interactive commands (pager, editor, `add -p`, `rebase -i`) keep the terminal.
+
+## 2. Sign-in
+Plugin-run git gets two config entries per invocation through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` (no argv, so values never show in process listings):
+- `credential.https://github.com.helper` = `` (reset the list)
+- `credential.https://github.com.helper` = `!total-recall git credential-helper`
+
+`credential-helper get` reads stdin attributes, maps `host` to a key (`github.com` → `github_token`; overridable with `auth map <host> <KEY>`, saved in plugin settings), reads it with `total-recall auth secret get <KEY>` (a CLI subprocess, never in an HTTP request path), and writes `username=x-access-token`, `password=<value>`, then `quit=true`. Unknown hosts write nothing. `store`/`erase` are ignored. Nothing is written to disk.
+
+`auth setup` writes the same two entries to the node's global git config so raw git uses the store too, then verifies with `ls-remote` against a private repository; only after success does it remove `~/.git-credentials` (after showing its path) and the gh `git-credential` helper entries. `auth status` reports helper wiring, key presence and a live check, never a value.
+
+## 3. CLI metadata and updates
+`cli` collects: `git --version`, realpath of `command -v git`, install source (path under the Homebrew prefix → `brew`; `dpkg -S` owner → `apt`; `/usr/bin/git` with Xcode CLT → `apple-clt`; else `other`), `git version --build-options`, upstream latest from `git ls-remote --tags --refs https://github.com/git/git` (stable tags only, cached 24 h), release-notes URL `https://github.com/git/git/blob/master/Documentation/RelNotes/<version>.adoc`, versions behind, `checked_at`, node hostname.
+
+It is saved per node as JSON in the plugin's state directory (`~/.agent/skills/total-recall/plugins-state/git/cli.json` or the location the plugin store provides) and as an SSSS event of type `git.cli_checked`, so the history of versions per node is queryable. `--all-nodes` runs `total-recall git cli --json` on each mesh node through `total-recall mesh exec` and merges the results.
+
+`cli update` per installer: `brew upgrade git`; `apt` → `apt-get install --only-upgrade git` from the configured source (the git-core PPA on Ubuntu is Greg's decision); `apple-clt` → install Homebrew git when Homebrew exists, else report. Manifest task: `{ "intent": "Check and update the git CLI", "schedule": "17 6 * * *", "command": "cli update --scheduled", "placement": "per-node" }`. Failures exit 1 and raise an operator alert.
+
+## 4. Gate
+`gate.owned_commands` gets one pattern for all raw git, `(^|[;&|]\s*)git(\s+-C\s+\S+)?\s+\S`, mapped to `total-recall git <same command>`. The narrower existing patterns are replaced. Gates warn by default (invariants-4485a577).
+
+## 5. Rename
+- Owner: `plugin.json` id/name/command/card tag, `package.json` name, README, UI class and tag, specs, project folder names (archived folders keep theirs).
+- Repository: local folder `~/github/tr-plugin-git`, GitHub repo `gregiteen/tr-plugin-git` (rename on Greg's word; GitHub redirects the old URL), registry entry, global plugin symlink `plugins/git`.
+- Core: bundled copy directory and hashes in `scripts/scaffold-plugins.json`, `PluginsPage.tsx` default list and spec fixtures, `verify-memory-plugin-lifecycle.mjs`, plugin skill anti-patterns table. Core's tree carries another session's uncommitted work; only these lines change.
+- Memory: edit rules that name `git-sentinel` (anti-patterns-753d56ff and the plugin system node) through `total-recall edit`.
+
+## 6. Phase 2 and 3 building blocks
+SSSS events (`git.snapshot`, `git.commit_context`, `git.push_approved`) in the repository's brain carry undo snapshots, commit context for `why`, and push approvals. The secret firewall gets fingerprints (HMAC with a per-node salt) from the auth plugin; values never leave the auth store. Fleet and `where` use mesh exec and the project registry.
+
+## UNMERGED-01 (2026-11-12)
+
+`src/ops/unmerged.mjs` owns the rule. Default branch: `refs/remotes/origin/HEAD`, else `main`, `master`, `init.defaultBranch`; both the local and origin refs count. Per branch: `rev-list --no-merges <tip> --not <default refs>` intersected with `git cherry <default> <tip>` `+` lines. Worktrees come from `worktree list --porcelain -z`; the primary checkout on the default branch is skipped (ongoing work there is `audit`/`fleet` territory). `fleet.mjs` exports `registeredPathState` (missing, not-a-repository, repository), used by fleet, where and unmerged. Never fetches. `secret-firewall.mjs` maps known stderr causes to fixed messages (`scanFailure`) and never forwards child output.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d9b94478ceb9155e5b0034126f5643c70951ef381c7c989ee23cfbdf49eca06e",
+  "pageVersion": "sha256:cdadabfb3955f316757b018f77bc51459689fd6d7856537ac37f329a5c9ff406",
   "claims": [
     {
       "id": "claim_bf4842ecc4f4440d964ce39cfd013511",
@@ -8,13 +8,27 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:1a246dd21ee13f8156a119a65d08359a919bfdb7cdf0d606c7835848038c1930"
+          "version": "repo-file-v1:sha256:fb853302862abe0e82f93f2104ed53eaf34aec5f81b129ee9df43031001af978"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd5aed4a11394b51932aff1981c4c093",
+      "statement": "The OpenWiki Quickstart page serves as an entry point for navigating the Git Plugin repository's documentation, linking to key architectural and workflow resources.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:fb853302862abe0e82f93f2104ed53eaf34aec5f81b129ee9df43031001af978"
+        },
+        {
+          "resource": "repo://plugin.json",
+          "version": "repo-file-v1:sha256:c643b408291f3be2973c422fc9bf671b18c1b193babbe9e3bdfd0d08d931ee61"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-06T05:05:34.377Z"
+    "at": "2026-11-12T20:37:27.692Z"
   }
 }

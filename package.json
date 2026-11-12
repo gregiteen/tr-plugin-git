@@ -1,5 +1,5 @@
 {
-  "name": "tr-plugin-git-sentinel",
+  "name": "tr-plugin-git",
   "version": "1.1.5",
   "type": "module",
   "description": "Reports the state of the current git repository: branch, dirty files, unpushed commits and stashes.",
@@ -8,7 +8,7 @@
     "ssss": "ssss"
   },
   "devDependencies": {
-    "total-recall-brain": "3.44.0",
+    "total-recall-brain": "3.45.0",
     "vitest": "^4.1.10"
   },
   "license": "MIT",
@@ -16,6 +16,7 @@
     "cli.mjs",
     "plugin.json",
     "DESIGN.md",
+    "src/",
     "README.md",
     "LICENSE",
     "ui/"

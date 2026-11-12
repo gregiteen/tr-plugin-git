@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3d61bbde41ad45a309e8c30c94923e56d1c36a76776687c1a65596f90f362ff1",
+  "claims": [
+    {
+      "id": "claim_3c27b8cb28cd4876b4bae1deecd828aa",
+      "statement": "The auth store integration implements the Git credential helper protocol, supporting the `get` action to fetch credentials while silently ignoring unsupported actions like `store` and `erase`.",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/auth.mjs#L40-L82",
+          "version": "repo-lines-v1:sha256:65a843c49e51374a599acfd9fec5bb39d0ab4f1dee4da1207710c23cb55f87f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwMzhjZTk2NDYyYjgwMmQ4NTgwNmRlMzgzY2M3OTA2ZWQwYjZlOWFiNzQ3YzdlMzg2MGY0ZDBmZmI3N2I0ZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4NjkzZjA4MDk5MGZiMWJiN2EwYmYwYTVlOGUwZTJmYjA4MmUyMjVmOGQxYjhmOGMzNGJiMmFhY2U4YzUzNzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3NmNhZGEzZjkyNTJmZGZkYzZmZDk4ZjVjMDE3NGRhMzQyNmI2ZjBkMDJkMjg5MGU0OWNjNDY3MmIwNDY4NzQifQ"
+        },
+        {
+          "resource": "repo://src/ops/auth.spec.mjs#L20-L40",
+          "version": "repo-lines-v1:sha256:f459c6631ed8d8bd26195b4a83c9adb4bb5540afd13bca041932a89e24d98f6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyYWI2ZTIzOTJjNzVjMmY4ZWMwYTlhOTJiZGZmYjlhMzQ1MjVjZWEyZjViOWJhMWRhMzM2MDY5NTQ2YjQ4MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjZjIwOWNlMTBiOGY1MWNiZjU2Y2ZjYThjNjlkODU0NTU5OGY0YjM1ZGI2YzgxNzdiZjJlN2ZiZmVmMzE4YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5ZmI4ZWFiZmVkZTRkZDcyMzg0MjA0MWUwMjA5MTQ3MWJjZDA4M2EzNGY2Yjg3N2E1NjRmMzAxZTEwY2Q2MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZjUxNTlkM2U0NWFiMWI3Zjk5OTU1N2IyMzljM2VjYzNiNGVkNGJjZGVhMjI3Yjc5NmJmN2JkMTM1ZTRiMDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e52dc33712b400782bea45f234b628c",
+      "statement": "The `authGitEnv` function configures the Git environment to securely fetch credentials without exposing them in the environment or command-line arguments.",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/auth.mjs#L20-L38",
+          "version": "repo-lines-v1:sha256:5aee1f4bce1ec6820bb7b5cfb1908bbc4fe3c17a807c00768257c1d76f420cce:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1Njk1MWFiMTA2YThhYjIwODdjNmZjYWYzNDA5MjczNWZjNjYyZDFjZGZkNjA5YzA0MTUwZTQ2YWFkY2FkNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyZjg5OTYxMjhkNmVlODQ4ODI0YzZmNzRjOTJmYjJjY2MyZjNkZmI5MjlkZDhhZTZiNDBjMTQzNmQzN2JjOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwZjA2YzUwZDhmMzNhMWIxMDRiYzNkNGI2MjQ4MjA4NjNmMGE3ZDMwODc0ZDM1YzM3OGM0ZWFmMGNjYTMzYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5M2I3NzZjMTYxMmY5OThlYWE3OWJkNzY0ZmU2ODc4NGIwOGYzNzJhZGY2NzFkMDgyOWQ4NTE1OWE0YmFiNzgifQ"
+        },
+        {
+          "resource": "repo://src/ops/auth.spec.mjs#L80-L100",
+          "version": "repo-lines-v1:sha256:48d0e2eeca92e2474053936c72a585950f6a0bbe374aab38f4b9e24666a1d8ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZDcwZTY5NDg2M2NkNTU3OGFjNjk5YmIxODQ0NGMyOWNkMGJiODIwNWIwZmFlY2ViYzYxNzQzNzI0YTcxYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjkyZDY4N2FkNzk2N2Q3MmNlZjlhY2I0Njg5MDdjMzIwYWMwZjczY2FmODZhZTkzYmYwZTgxNDQ3MDY1MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1NDYzMjU4ZTYzMGQ3ZWQ0ZjQ5Y2E3ZGVjMTlkODVhYWQ3ZWIxNTNhMjJiNjE0Mzk0NGFjYmJkMDFlY2E1YmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_498d345279554ac2ba6ad54e107ed58e",
+      "statement": "Hosts are mapped to specific token keys, with default mappings extendable or overridable via a state store (`auth.json`).",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/auth.mjs#L10-L18",
+          "version": "repo-lines-v1:sha256:55e42ab03169ac26415374ffeea93fecb6a4ccb07475ff3495f56e4a77216480:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5ZjYyYjIzN2ZhZTQ0NDRlN2M4MjA1M2RmNGYwMDI0ODZhYzc1YjcxYzBiOWQxZTMxNzEyNjVkN2Y2M2RkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNjYTdhMGQ3MDI5NmM0ZTgxNjM0NTNkZGE2ZWYzZTZkYjgxN2UxMGZlYjU4MzQ3OWY2NTcyZmMzZDA2MDZiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjdjYTdhNmVmMDVkOGM0YmYyYmE5MDEwMmM5NmI2N2Q0MGZkOGIxZmM0ZGU0MjdhN2YxYjdlMzA0MmE5YjM0YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVjZTg0ZThjN2ZhZDNmYmQ4NDQ4ZmU0YjdmYzJjNDBkZjc5MWIxYWQ4OTBhY2VjMDExNjI5YTM1OGE0ZTE0ZSJ9"
+        },
+        {
+          "resource": "repo://src/ops/auth.spec.mjs#L60-L70",
+          "version": "repo-lines-v1:sha256:35eed403a4cd30bfe70bae37c786cce04c14a68d1e40991efba377915124979d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNzc0MTBlZmUyYTc3ZjE4OWVhYTJmMjdiYTMzODExY2EwMjA0YzNmOWQ3NmM1MzNlMjFiZDI0M2Y5YThlMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYjFhYzE1N2QzZGM4NWZlZWNlNGVlOTc3MjgzOWI3M2IzZmE1OThjYTFhNWI5NWNkYjE5Y2QxODg3MjkwYWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MGY2NzMyNTI3ZTIzNmYxMjY5MmNlMDRjMWFhZGMyYWQwZWI1N2VlNWUxNzFjOWE2NWY0ZDZiNmU1ZDk5MTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfea851d393244cc9721ae2989d2b34b",
+      "statement": "The integration ensures tokens are valid and free of control characters before use, failing closed for invalid or missing tokens.",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/auth.mjs#L60-L70",
+          "version": "repo-lines-v1:sha256:816e0b086aa02fc7ea27a418f5d32612e633352b0f011b17280b7f43fea1eb33:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMGU2OTQwZjA0MDEyODgxZjNlMWJhZDYwMWIxNmJiZWQyYTdjZTJhODlmZWUzM2Y5NTY5ZDJiOTJmZGJkODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5MzM5ZGFhZWZhYzMyNjllZDliZGE0MmU4NjgzZWI2MjY2Zjk4MmM4NDEyYmI0YjdhYmU1ZjYwODEyNmE0MTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxN2M0MDVkOWRjOGYwNThlNWQ5MDVmOTI1ODYxOGY5MGEyYjJjYjYxYTBkNTJjMWYyZWJmZTVkZGU1OWI3ZDkifQ"
+        },
+        {
+          "resource": "repo://src/ops/auth.spec.mjs#L50-L60",
+          "version": "repo-lines-v1:sha256:7a772fa33e8369554643463697b318d39f0fd44543e8a11bad8b1cdf09f0a64f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyNGQxNzlhYTBkMzJiZTY4NDhiNjljNWQ0NDY1YTJkYzcwZDdlNmNiOTU4YTRkZGJlNTRjNjlkNjRhYmY2YzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwOTJkNmU5YzVhMDhjNzI5MWY1ZjNjYzg0OGE0MzdmY2NhNGEyNDVlYTg3YjIxZjY0YzE1OTJhZmM0MGJjNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4MGNkNTVhNzc2NzY3NDNkYjk1MTljNzA2NGEyMTBiZGVjYWMyOGJjMzNjNzllMjMxYWY3ZDJhNGRiZmRiY2QifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-12T20:37:27.692Z"
+  }
+}

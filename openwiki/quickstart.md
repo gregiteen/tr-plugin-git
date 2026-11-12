@@ -3,13 +3,15 @@ type: guide
 title: Quickstart
 description: A quick guide to navigating and using the OpenWiki system.
 tags: [guide, quickstart]
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-06T05:05:34.377Z
 sources:
+  - id: openwiki-source-4fac6d67bc4ae44403aedb90
+    resource: repo://plugin.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
 generated: { by: "openwiki/0.7.3", at: "2026-11-05T02:30:16.819Z" }
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-12T20:37:27.692Z
 ---
 
 # OpenWiki Quickstart

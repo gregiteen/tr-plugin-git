@@ -60,3 +60,9 @@ Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-laun
 ## Focused operator blocks — 2026-11-08
 
 Author distinct blocks for repository state, review, comparison, identity and worktrees. Validate them through the installed owner and run the package's existing tests. Exercise safe installed workflows and record separate evidence for any unavailable provider path.
+
+## Commit operation — 2026-11-09 (A-003)
+
+1. Add `commit --message <text> [--all] [<path>...]`: refuse a missing or machine-derived identity, refuse unresolved conflicts, stage `--all` or the named paths, refuse an empty commit, run the repository's own hooks, never push. Report the new commit, its files and author (`--json`).
+2. Declare it in `plugin.json` with effect `write` and claim `git commit` in `gate.owned_commands`.
+3. Spec every refusal and the success path in a real repository; verify through the installed `total-recall git-sentinel commit`.
