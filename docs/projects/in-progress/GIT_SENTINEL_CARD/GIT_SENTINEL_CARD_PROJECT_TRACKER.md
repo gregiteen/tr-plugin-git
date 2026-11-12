@@ -89,3 +89,12 @@ Goal: Verify live visual rendering on dark dashboard and obtain release approval
 | --- | --- | --- | --- | --- |
 | 2026-11-08T09:30Z | Codex | GS-UI owner verification | 13 owner tests and 15 candidate manifest and Home checks passed. Seven blocks cover all operations with 24 data bindings. The offline package contains the design, Home, and every block. | `npm test`, `record.mjs . --manifest --home`, `total-recall ssss validate`, `npm pack --dry-run --offline` |
 | 2026-11-08T09:30Z | Codex | GS-UI native workflow | At 380 pixels, sandboxed Chrome read real audit and diff stats from a disposable repository. Cancelled actions sent zero write requests. Confirmed creation produced a detached checkout. Git refused dirty removal and preserved the changed file. Clean removal succeeded and preserved the main checkout. A design token revision applied in place. | [Repository ledger](../../../../ui/home.js), [Audit block](../../../../ui/chunks/repository-ledger.md) |
+
+## Focused operator blocks — 2026-11-08
+
+- [x] Author and validate focused operator blocks and verify installed safe workflows.
+
+| Timestamp (UTC) | Agent | Action | Outcome |
+| --- | --- | --- | --- |
+| 2026-11-08T23:05Z | Codex | Audited authenticated dashboard read and installed chunk catalog | 7 blocks, no missing operations or catalog diagnostics. The local read returned exit 0. |
+| 2026-11-08T23:16Z | Codex | Validated 9 blocks, verified package contents and exercised the installed dashboard runner | Installed audit and worktree-list returned exit 0. Worktree registration included the current checkout. Every declared operation remains covered with zero catalog diagnostics. |

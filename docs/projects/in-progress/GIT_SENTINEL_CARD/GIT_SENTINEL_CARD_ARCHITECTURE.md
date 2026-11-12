@@ -86,3 +86,7 @@ The sandboxed Home uses the authenticated command bridge for `audit`, `worktree-
 The comparison disclosure exposes its expanded state to assistive technology. Its action button and the create confirmation use the command bridge without form navigation.
 
 Build the SSSS catalog from the seven real owner operations. Bind status fields and result flags where practical. Keep worktree paths, author email addresses, and patch content out of selection metadata.
+
+## Focused operator blocks — 2026-11-08
+
+Store focused SSSS blocks in `ui/chunks` and reuse the owner commands, selected-brain access policy and existing design. Bind only verified output pointers. Keep privileged and sensitive controls behind existing safeguards.

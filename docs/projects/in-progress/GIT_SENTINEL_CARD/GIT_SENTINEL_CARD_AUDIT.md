@@ -123,3 +123,7 @@ Reviewed the official [Git status](https://git-scm.com/docs/git-status), [Git di
 The current owner declares seven operations, including separate effects for listing, creation, and removal. The retired card reads audit and diff but omits worktree inventory and actions. The Mac mini owner CLI returned a detached audit, a working-tree diff stat, two registered worktrees, and an identity audit. Ahead and behind compare against the local upstream ref. Git lists the main worktree first. The owner rejects current, main, and foreign removals, and Git requires force for dirty linked worktrees. [Git worktree](https://git-scm.com/docs/git-worktree), [Git diff](https://git-scm.com/docs/git-diff)
 
 The first Chrome preview reached the audit and register but clipped lower controls in its test viewport. The candidate sandbox disallows form navigation, so use explicit buttons and the command bridge for the Home interactions.
+
+## Focused operator blocks — 2026-11-08
+
+The installed catalog has 7 validated page blocks and covers every declared operation. The authenticated Global Brain dashboard runner completed the `audit --json` local read with exit 0. More focused entries are needed for repository state, review, comparison, identity and worktrees. Live provider, privileged and remote operations remain separate acceptance checks.

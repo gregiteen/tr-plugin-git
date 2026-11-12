@@ -56,3 +56,7 @@ Origin: `total-recall/docs/projects/archived/consolidated-into-total-recall-laun
 2. Use actual audit, diff, and worktree results. Extend worktree listing with the current root and test the existing CLI lifecycle in disposable Git repositories.
 3. Hand-author and validate seven SSSS blocks. Verify the candidate native host contract and inspect the offline package.
 4. Exercise the sandboxed Home against a disposable repository, including creation, confirmed clean removal, and dirty removal refusal.
+
+## Focused operator blocks — 2026-11-08
+
+Author distinct blocks for repository state, review, comparison, identity and worktrees. Validate them through the installed owner and run the package's existing tests. Exercise safe installed workflows and record separate evidence for any unavailable provider path.
