@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0d19007b835938d7796f2a92a0b986e641151792bd7fe6ad81c5aacc3960a573",
+  "claims": [
+    {
+      "id": "claim_1e60c415c34e4d2fa560d171282d9880",
+      "statement": "Authentication integrates with Git's credential helper system to map hosts to auth keys and set up global Git config",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/auth.mjs#L122-L155",
+          "version": "repo-lines-v1:sha256:620a6bcc5fcee1bac7583b735d58b0b93bd4d3bb4aa131f797092ca0df8fe69a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxYTA1MzM5MjE1YTM0MjA0NGZmOWE1ODhhYmY1NzQ5MmM4ZGU2ODgzMmU3Njc0NDJjMDMzOWRlYjZlOWU2ODYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ZTBiMGNmOGM5ZTZhNDg3OTI1MGJmMzkwMzQ4YmNlMDUyYjE1YjJkMDhiNTM0YjRjMjE5OTQyYzhjMTNiNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMGRmYzE5ZWZlMzI2MmQ5MDRkODEyMTVjMDU1NmE4NzAxMDY2YTc1YTI3NzIyNWEwMjdmYzkwODFjMGM1NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiYTQxMDNlZWQ0MmIwNmQ5ZGQ3YTFhNmE3MGY1NGYzYjc0NDMwNzg3MDVhYWZkNDE1YjYwZGYyY2MwMWM0ODAifQ"
+        },
+        {
+          "resource": "repo://src/ops/auth.mjs#L15-L23",
+          "version": "repo-lines-v1:sha256:5400b856e136fa1c974f0624633154bd498bcc43b1de47f0adc57faa8fc052a8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGRjZGYyNjcyZjNkZjEzODhkN2E1ODdkMDFjNWQ4NDMwZDI5ZWFlZTBjYjAzMjdjNzc1NTFmNjRiMWJkODhhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTgzMWQwZTg2MTc0ZDI0ZjBmZmQyYWFmNWExOWM3MjM0NGQ4ZTFmZjk1ZmJhOTM2OGNjMjgzNjllYjBjY2FiYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_788e3478bfb04729a70a2699669f63ad",
+      "statement": "Commit operations enforce validation rules for user identity, conflicts, and HEAD state",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/commit.mjs#L13-L25",
+          "version": "repo-lines-v1:sha256:23c7f22a7315a2fe71b34b86a62810a6afddc8de538be26e2348ca9d1b2a16b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NzAxYjdiODc2NWQxYTFhOWUyNDZmNDVhNmRmMTgwODEwYTU4Y2MxNzI3YTY1Mzk3ZTQ4MmJiODY2MTQwNTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNDc1MzQ1OWJiMTc0YWUzM2YyYjQyYjhiNDAxOThiNWY5YzczMjE5OGIxM2Y2NmVlNjdiOWZlOGFjZWU1YmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmOTRlMTgwYzAyYmMxZGEzZjEzM2FjZjk3YTZkNDcyZmUyMjMyNjYwMWFlOWY3YmQxZDA4ZTU2MzJlYTVkN2EifQ"
+        },
+        {
+          "resource": "repo://src/ops/commit.mjs#L5-L12",
+          "version": "repo-lines-v1:sha256:6c0695498b69c6caeba2eb0fc6c7a4f69e64232cce0ee98812e7eef2a647640a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmU1MmI3MDI5ODkyMzM0YzhkNTllMTEzYTcxODI1OTMxMzI0OWMyMDgwNWQ3NGFhZGYyNjNlMTM4MjljMzUxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTE4NTEwYjlmZDdhMWY4MDY4ZTMzYzExN2IyYTZjNjU1ODJlOWZlMjZkOWMwYzc1YjhmMzlkYmM2MTFkMjZmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWRjOTFkNzMyMmZlMjkwYTM5ZWFiOTEwZmRmYTRkMWRhNDc0NmVjMmRmNmIyYmMyZDE4ODFiNDU2MDU0ZGI4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTAwM2QzYzA5MTM0NjQ3MzUyOGZjY2U1YWY1MTY5NzZjNWI2MWJiMWNiY2VhODIxN2Y2NGMwNGM4ZTEwNjMwNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_66704d7f929f483980871269d004fc15",
+      "statement": "The runtime system integrates Git operations with the Total Recall platform through state stores and secure command execution",
+      "evidence": [
+        {
+          "resource": "repo://src/lib/runtime.mjs#L12-L25",
+          "version": "repo-lines-v1:sha256:574b03f1a6c6c28f4cd6f22e6ff8401e472f7e63a7fc6d05ad38dacebda7ae00:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YzE1NmYxMmU0ZmFkMGQ1NDM5MDA0NTc0Zjk2NWQxOTRkMmU5M2FkYjcyZjY2MTMyNDAzYTdjMmU2NGNlYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ODE5N2IwY2U3ODQ4YzA5YmNmZTBjNWIwNDJhNmZmMGFmNmVkNjY0ZmI2NzNmMjc5ZGMzYjZkMWMwZDkxYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1NGIzYzUyZTY4Njg3ZGIyYzdjNmQ1NWY2ZDJkZjY3NWZmM2QzZjQ1ZjEwYTUwNDJiZDg4ZjA4ZmJkYzI5YWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5N2ExMTcwZTMxYzRhOTBiMDBiMDBkNjgwNzg4ZWE3NWY0ZWQ5MjM2MjlhNzEyYjU4Y2U4NWExODZiODU5NDUifQ"
+        },
+        {
+          "resource": "repo://src/lib/runtime.mjs#L31-L40",
+          "version": "repo-lines-v1:sha256:db2d98f135c7f64c2d665c0441f635f5bf9c98636febf6ceec1a42fdcbe77ef5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4OTc0YzU5YWM0ODY5ZGM1NmEwODg0YjU0OGYzMzE3ZTgzOTViNGJkZmUxYzNjZTZmYWNkYWVhNDExZmMyNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-12T20:37:27.692Z"
+  }
+}

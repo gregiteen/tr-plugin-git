@@ -1,3 +1,3 @@
 # Files
 
-- [Git Operations](git-operations.md) - Detailed documentation of the Git plugin's operations, including audit, identity, diff, and worktree management.
+- [Git Operations Workflows](git-operations.md) - Describes common Git operations and their workflows, including error handling and recovery procedures.

@@ -1,20 +1,20 @@
 ---
 type: workflow
-title: Git Operations
-description: Detailed documentation of the Git plugin's operations, including audit, identity, diff, and worktree management.
+title: Git Operations Workflows
+description: Describes common Git operations and their workflows, including error handling and recovery procedures.
 tags: [git, workflow, repository]
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-09T19:00:21.953Z
+    at: 2026-11-12T20:37:27.692Z
 sources:
   - id: openwiki-source-6e6e0516c7e2cc93dd718b69
     resource: repo://cli.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T19:00:21.953Z" }
+generated: { by: "openwiki/0.7.3", at: "2026-11-12T20:37:27.692Z" }
 ---
 
-# Git Operations
+# Git Operations Workflows
 
-The Git plugin provides a set of operations for managing and auditing Git repositories. These operations include repository audits, identity checks, diff generation, and worktree management. Below is a detailed breakdown of each operation.
+The Git plugin provides a set of operations for managing and auditing Git repositories. These operations include repository audits, identity checks, diff generation, and worktree management. Below is a detailed breakdown of each operation, including workflows and error handling.
 
 ## Audit Operation
 
@@ -26,6 +26,11 @@ The `audit` operation collects a comprehensive report on the state of a Git repo
 - **Upstream Status**: The relationship between the local branch and its upstream (tracking, none, gone, etc.).
 - **Stash Stack**: The number of stashed changes.
 - **Last Commit**: The most recent commit message and hash.
+
+### Workflow
+1. **Run the Audit**: Execute the `audit` command to gather repository state.
+2. **Review Output**: Analyze the JSON output for issues like unclean worktrees or missing upstreams.
+3. **Resolve Issues**: Address flagged issues (e.g., commit staged changes, clean untracked files).
 
 ### Example Output
 ```json
@@ -49,9 +54,20 @@ The `audit` operation collects a comprehensive report on the state of a Git repo
 }
 ```
 
+### Error Handling
+- **Missing Git Executable**: Returns an error if Git is not installed or not found in the PATH.
+- **Invalid Repository**: Returns an error if the current directory is not a Git repository.
+
+---
+
 ## Identity Operation
 
 The `identity` operation checks the configured Git identity (name and email) and scans the repository's commit history for machine-derived email addresses (e.g., `user@hostname.local`).
+
+### Workflow
+1. **Run the Identity Check**: Execute the `identity` command to verify Git identity settings.
+2. **Review Findings**: Check for machine-derived emails or misconfigured identities.
+3. **Update Configuration**: Correct identity settings in the Git config if needed.
 
 ### Example Output
 ```json
@@ -77,6 +93,11 @@ The `identity` operation checks the configured Git identity (name and email) and
 }
 ```
 
+### Error Handling
+- **Invalid Identity**: Returns an error if the identity is not configured or uses a machine-derived email.
+
+---
+
 ## Diff Operation
 
 The `diff` operation generates a diff between the working directory and the index, or between the working directory and a specified base commit. It supports:
@@ -84,6 +105,11 @@ The `diff` operation generates a diff between the working directory and the inde
 - **Patch Mode**: Shows the full diff with changes.
 - **Stat Mode**: Shows a summary of changes.
 - **Cached Mode**: Shows changes staged for commit.
+
+### Workflow
+1. **Generate Diff**: Execute the `diff` command with desired options (e.g., `--patch`, `--stat`).
+2. **Review Changes**: Analyze the diff output for unintended changes.
+3. **Commit or Revert**: Stage and commit changes or revert unwanted modifications.
 
 ### Example Output
 ```json
@@ -96,6 +122,12 @@ The `diff` operation generates a diff between the working directory and the inde
 }
 ```
 
+### Error Handling
+- **No Changes**: Returns an empty diff if no changes are detected.
+- **Invalid Base**: Returns an error if the specified base commit does not exist.
+
+---
+
 ## Worktree Operations
 
 The plugin supports managing Git worktrees:
@@ -103,6 +135,11 @@ The plugin supports managing Git worktrees:
 1. **worktree-list**: Lists all registered worktrees for the repository.
 2. **worktree-create**: Creates a new worktree linked to a specific commit.
 3. **worktree-remove**: Removes a worktree (optionally forcing removal of dirty worktrees).
+
+### Workflow
+1. **List Worktrees**: Use `worktree-list` to view existing worktrees.
+2. **Create Worktree**: Use `worktree-create` to set up a new worktree for a feature branch or bugfix.
+3. **Remove Worktree**: Use `worktree-remove` to clean up unused worktrees.
 
 ### Example Output
 ```json
@@ -130,15 +167,24 @@ The plugin supports managing Git worktrees:
 }
 ```
 
+### Error Handling
+- **Dirty Worktree**: Returns an error if attempting to remove a worktree with uncommitted changes (unless `--force` is used).
+- **Invalid Path**: Returns an error if the specified worktree path does not exist.
+
+---
+
 ## Passthrough Mode
 
 Any Git command not explicitly handled by the plugin (e.g., `git pull`, `git commit`) is passed through to the native Git executable. This ensures compatibility with all standard Git commands.
 
-## Error Handling
+### Workflow
+1. **Execute Command**: Run the desired Git command through the plugin.
+2. **Review Output**: Handle the output as you would with native Git.
 
-- **Missing Git Executable**: Returns an error if Git is not installed or not found in the PATH.
-- **Invalid Repository**: Returns an error if the current directory is not a Git repository.
-- **Failed Operations**: Returns detailed error messages for failed operations (e.g., diff generation, worktree creation).
+### Error Handling
+- **Command Failure**: Returns the same error messages as the native Git executable.
+
+---
 
 ## Configuration
 

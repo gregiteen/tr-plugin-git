@@ -1,20 +1,40 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fdad0df8d541094254e47201fc34967d497cb2df13bc71b12b04054a22aba68d",
+  "pageVersion": "sha256:6bfe7e11529c9552846a3afcc2f1068c045892b3ab61c725ecf1b2d92dd1c09a",
   "claims": [
     {
-      "id": "claim_482ad14b5331472eb4caa528f1e5b3cf",
-      "statement": "Git hygiene involves best practices for maintaining atomic commits, proper commit identity, branch management, rebasing vs. merging, audit and review, and repository state.",
+      "id": "claim_d54c5fff60ac4bc5bb566872f33e2c6a",
+      "statement": "The Git plugin validates commit identities to prevent machine-derived addresses.",
       "evidence": [
         {
-          "resource": "repo://.gitignore",
-          "version": "repo-file-v1:sha256:3c5ea282794b2b23efd76d1f8c91798b54873eceec43d5683994378cf761ff8d"
+          "resource": "repo://src/ops/rules.mjs#L11-L15",
+          "version": "repo-lines-v1:sha256:71bd8a30619040a926ddfc6c43eb49374a214a69ccdd9043143093e07e8e27a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZDFhNjMzOTAyMjljNzk4MzQ3ZTgzYTA0MDU0NDFjOTQwMDAzNTI4NGFkMTY4YzFiZjZjZGYxZDcwYTM3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI5Y2QwMzFkMWJlMWNjMDc1YWRhYjU5NzM0ZjBlNDU2YWRmZmE0YjJiZDE1NDI1MWVjMWM0ODBkNDAzMWJiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmQ1MjYxYjNjZjE2ZmVlODIyZWI3NTEyZjU3OTEwM2QxMTQwZDg3YTczYTU4ZTk4YzhjOWU3YjIwMDM1MDVkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzA5NWVkYmU0ZTcxMTg1ZDBlNTk0NzA1ZjZmOGMyZjUwYzJlZmRiNjIxOTZhMTJlNGFmOGY2NjcwYzQwMTkxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e345ec2d1f9a46629d926a016113d7a4",
+      "statement": "The Git plugin blocks commits containing prohibited files under `.github/workflows/`.",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/rules.mjs#L65-L66",
+          "version": "repo-lines-v1:sha256:36f86aaf2c68d0b04b9e66fc3c79dee7fc36a9d719b5fe6bf93fef2f9bd4012f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI1MTEyNzNmNTczNmM5M2U2MDdmMmRlYWM4YmQ2YmM3ZTViY2ZhZGExZWEyOGRhM2NiMjUxMzM2ZjJmOTYzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y4ZjJhNzUwMWM2MzQwZmU2YmZkN2FkYjg4MDM1MGM3MTAxZTdiYTlmZTk4ZWE4NDQyNzZmODk3MDRkMDhlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk3NDBkYmEwMTVkMTBiYmFhNzIwMDA2YjI5NmUwNWE1OTFkNzljZWE1ZmU2NDUxOTlkY2VjYTU5MDNjYmQ4ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c7019d1b8bd43a7985cd218c75ff622",
+      "statement": "The Git plugin scans commits for secrets by integrating with the auth store.",
+      "evidence": [
+        {
+          "resource": "repo://src/ops/secret-firewall.mjs#L7-L32",
+          "version": "repo-lines-v1:sha256:b6aae08f5b44c44f759bd9c63b5f99444829b2000e2a2e28807f6797874f33b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2OTZkMjExYTM5ZWQ3ZDEyZTdjOWRmY2MxYzkxMDU3ZjQxZDE0MTZjZWU1MjMyNGNhMDRjNjljNTI2ZjgxYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmYmJjMDMyYTExZDM5ODYzNjM1ZTY5MmI0YjQ2M2JmMTNhODcyMmYxZDlmNjdhYmNmNDI2NjJlYTdhODc2ZmIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-09T19:00:21.953Z"
+    "at": "2026-11-12T20:37:27.692Z"
   }
 }

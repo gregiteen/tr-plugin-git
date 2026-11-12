@@ -3,13 +3,15 @@ type: version-control
 title: Git Hygiene
 description: Best practices and principles for maintaining Git hygiene, including commit identity, audit checks, and repository state.
 tags: [git, version-control, best-practices]
+sources:
+  - id: openwiki-source-84a72d4700ad83af5d248a61
+    resource: repo://src/ops/rules.mjs
+  - id: openwiki-source-e4f56a48229a06cbb9efb7f4
+    resource: repo://src/ops/secret-firewall.mjs
+generated: { by: "openwiki/0.7.3", at: "2026-11-09T19:00:21.953Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-09T19:00:21.953Z
-sources:
-  - id: openwiki-source-ea70eb6c045047448e446296
-    resource: repo://.gitignore
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T19:00:21.953Z" }
+    at: 2026-11-12T20:37:27.692Z
 ---
 
 # Git Hygiene

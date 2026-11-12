@@ -24,6 +24,21 @@ describe('secret firewall', () => {
     f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({ ACCESS_TOKEN: 'rotated-fixture-token' });
     expect(checkSecrets(['commit'], f.ctx)).toBeUndefined();
   });
+  it('lets a commit remove a secret that is already in history (2026-11-12)', () => {
+    f.commit('file', 'line one\nfixture-secret-token\nline three');
+    f.write('file', 'line one\n<redacted>\nline three'); f.g('add', 'file');
+    expect(checkSecrets(['commit'], f.ctx)).toBeUndefined();
+    // Moving the secret elsewhere in the same commit is still refused.
+    f.write('other', 'fixture-secret-token'); f.g('add', 'other');
+    expect(checkSecrets(['commit'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
+  });
+  it('lets a push carry a redaction whose only match is the removed line', () => {
+    f.commit('file', 'fixture-secret-token');
+    f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
+    f.g('push', '-q', 'origin', 'main');
+    f.commit('file', 'clean now');
+    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)).toBeUndefined();
+  });
   it('scans an outgoing commit even when a later commit removes the secret', () => {
     f.commit();
     f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
