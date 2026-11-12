@@ -28,6 +28,14 @@ describe('commit-memory', () => {
     expect(f.readCalls().some(row => row[0] === 'remember')).toBe(false);
     expect((await ledger(f.ctx)).read([])[1]).toMatchObject({ memory: 'skipped: no named decision', openwiki: { status: 'skipped' } });
   });
+  it('leaves the wiki alone for commits off the default branch', async () => {
+    f.commit();
+    f.g('checkout', '-qb', 'feature');
+    f.commit('Feature work', 'b.txt');
+    await guards[0].after(['commit'], f.ctx, 0);
+    expect((await ledger(f.ctx)).read([]).at(-1)).toMatchObject({ openwiki: { status: 'skipped', reason: 'not on the default branch' } });
+    expect(f.readCalls().some(row => row[0] === 'openwiki')).toBe(false);
+  });
   it('starts the wiki refresh detached and never waits for it', async () => {
     const launched = [];
     const child = { pid: 4242, on() {}, unref() { launched.push('unref'); } };

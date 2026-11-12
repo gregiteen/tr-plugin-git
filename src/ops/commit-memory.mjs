@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { git, tr, ledger, intent, session } from '../lib/context.mjs';
+import { defaultBranch } from './unmerged.mjs';
 
 /**
  * Ask OpenWiki to refresh this repository without waiting for it. A due refresh
@@ -36,11 +37,15 @@ export const guards = [{
     // Save the commit before any optional provider call.
     store.append(record, { idempotencyKey: `commit-${sha}` });
     const memory = record.decisions.length ? tr(ctx, ['remember', 'decision', `${record.decisions.join('\n')}\nCommit: ${sha}`, '--project', '--slug', `git-decision-${sha}`]) : null;
-    const available = tr(ctx, ['openwiki', '--help']);
     let wiki;
-    if (available.status !== 0 || available.error) wiki = { status: 'skipped', reason: 'OpenWiki is unavailable' };
+    // The wiki documents the default branch. Regenerating it from a feature branch spends model
+    // calls on pages that only conflict when the branch merges.
+    const branch = ctx.git(['symbolic-ref', '--quiet', '--short', 'HEAD']);
+    const base = defaultBranch(ctx);
+    if (!base || branch.status !== 0 || String(branch.stdout).trim() !== base.name) wiki = { status: 'skipped', reason: 'not on the default branch' };
     else {
-      wiki = requestWikiRefresh(ctx);
+      const available = tr(ctx, ['openwiki', '--help']);
+      wiki = available.status !== 0 || available.error ? { status: 'skipped', reason: 'OpenWiki is unavailable' } : requestWikiRefresh(ctx);
     }
     store.append({ type: 'git.commit_memory', sha, timestamp: new Date().toISOString(), memory: memory === null ? 'skipped: no named decision' : memory.status === 0 && !memory.error ? 'recorded' : 'failed', openwiki: wiki });
     if (memory && (memory.status !== 0 || memory.error)) console.error('Commit saved. Repository decision memory failed.');
