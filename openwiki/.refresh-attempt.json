@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-12T20:38:06.543Z",
-  "completedAt": "2026-11-12T20:41:09.977Z",
-  "sourceCommit": "5592bd623d840dc1adfa6b07b266b2a2f23edfa2",
-  "action": "refreshed",
+  "startedAt": "2026-11-13T22:31:11.741Z",
+  "completedAt": "2026-11-13T22:31:17.237Z",
+  "sourceCommit": "df1a0c771e533473b048527f8a2b83edb19de482",
+  "action": "partial",
   "mode": "update",
-  "exitCode": 0,
+  "exitCode": 1,
   "signal": null,
   "error": "",
-  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nDocumenting page 1 of 5 · /openwiki/architecture/git-runtime.md\nDocumenting page 2 of 5 · /openwiki/concepts/git-hygiene.md\nDocumenting page 3 of 5 · /openwiki/integrations/auth-store.md\nDocumenting page 4 of 5 · /openwiki/workflows/git-operations.md\nDocumenting page 5 of 5 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
-  "stderr": ""
+  "stdout": "",
+  "stderr": "Insufficient credits. Add more using https://openrouter.ai/settings/credits | metadata: {\"limit_source\":\"openrouter_credits\",\"remedy_hint\":\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\"}\n\nError Diagnostics\nopenRouterDebug: {\n  \"request\": {\n    \"bodyBytes\": 15422,\n    \"messageChars\": 9689,\n    \"messageCount\": 2,\n    \"method\": \"POST\",\n    \"model\": \"deepseek/deepseek-chat\",\n    \"stream\": false,\n    \"toolCount\": 5,\n    \"toolNames\": [\n      \"submit_plan\",\n      \"ls\",\n      \"read_file\",\n      \"glob\",\n      \"grep\"\n    ],\n    \"url\": \"https://openrouter.ai/api/v1/chat/completions\"\n  },\n  \"response\": {\n    \"bodyPreview\": \"{\\\"error\\\":{\\\"message\\\":\\\"Insufficient credits. Add more using https://openrouter.ai/settings/credits\\\",\\\"code\\\":402,\\\"metadata\\\":{\\\"limit_source\\\":\\\"openrouter_credits\\\",\\\"remedy_hint\\\":\\\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\\\"}}}\",\n    \"headers\": {\n      \"cf-ray\": \"a5a139b24e869940-DEN\",\n      \"content-type\": \"application/json\"\n    },\n    \"status\": 402,\n    \"statusText\": \"Payment Required\"\n  }\n}\n"
 }
