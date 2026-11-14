@@ -15,11 +15,11 @@
     "/openwiki/quickstart.md",
     "/openwiki/workflows/git-operations.md"
   ],
-  "sourceFingerprint": "sha256:9f004b4235d55511eac517b1848d640dd6568a6c3711299d4c8caaee78cacdfb",
-  "targetGitHead": "df1a0c771e533473b048527f8a2b83edb19de482",
+  "sourceFingerprint": "sha256:fd6555eeb758759845c20f9dde681bf2b76038b9eec25186f58c26a895748574",
+  "targetGitHead": "664f66e9b5cba509771e4b4e3c75953eb4a17d3e",
   "actor": {
     "producerActor": "openwiki/0.7.3",
-    "metadataModel": "deepseek/deepseek-chat"
+    "metadataModel": "deepseek/deepseek-v4.1-flash"
   },
   "previousLastUpdate": {
     "updatedAt": "2026-11-12T20:41:09.195Z",
