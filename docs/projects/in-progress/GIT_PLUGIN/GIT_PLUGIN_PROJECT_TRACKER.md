@@ -104,6 +104,7 @@ Audit: `checkRules` (`src/ops/rules.mjs`) refuses a push when any outgoing commi
 - [x] `outgoingPush` returns the pushed tips with the commits; workflow rule checks only tip trees; history check kept when tips are unknown (fallback path); a tip the remote already has, pushed as a new ref, is checked too
 - [x] Regression spec: history commit with workflows, tip without, is accepted; tip with workflows still refused; old commit with workflows pushed as a new ref refused. Fails on the old code (`expected { refuse } to be undefined`)
 - [x] `npm test` 19 files, 143 tests passed; version 2.3.3
-- [ ] Installed in the shared folder
+- [x] Installed in the shared folder (2.3.3, source path corrected from the old `tr-plugin-git-sentinel` folder); live check: the dsh-private push it had refused went through
+- [ ] Bundled copy in total-recall's scaffold updates at core's next release
 
 - `2026-11-28T23:32Z` — Claude Code (Opus 5.5), Mac mini. PUSH-TIPS-01 as above. Identity and `docs/projects` checks still read every outgoing commit. Includes the automatic `total-recall-brain` 3.51.2 dev pin the suite ran against.
