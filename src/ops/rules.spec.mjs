@@ -65,6 +65,21 @@ describe('repository rules', () => {
     expect(await checkRules(['push'], f.ctx)).toBeUndefined();
     expect((await checkRules(['push', 'origin', 'old-work'], f.ctx)).refuse).toContain('machine-derived');
   });
+  it('checks workflow files on the pushed tip only: history that a later commit deleted them from is allowed', async () => {
+    f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
+    f.commit('file', 'base'); f.g('push', '-q', '-u', 'origin', 'HEAD');
+    mkdirSync(path.join(f.cwd, '.github', 'workflows'), { recursive: true });
+    f.write('.github/workflows/ci.yml', 'name: upstream'); f.g('add', '.github'); f.g('commit', '-qm', 'upstream ships a workflow');
+    // A tip that still holds the workflow is refused.
+    expect((await checkRules(['push'], f.ctx)).refuse).toContain('Workflow');
+    f.g('rm', '-q', '.github/workflows/ci.yml'); f.g('commit', '-qm', 'merge deletes it');
+    // The workflow is only in history now: GitHub cannot run it, so the push is allowed.
+    expect(await checkRules(['push'], f.ctx)).toBeUndefined();
+    // An already-sent commit that holds a workflow, pushed as a new ref, is still refused.
+    const withWorkflow = f.g('rev-parse', 'HEAD~1').trim();
+    f.g('push', '-q', 'origin', 'HEAD');
+    expect((await checkRules(['push', 'origin', `${withWorkflow}:refs/heads/old`], f.ctx)).refuse).toContain('Workflow');
+  });
   it('allows project records in a repository with no remote, where nothing can be published', async () => {
     mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
     f.write('docs/projects/P_AUDIT.md', '# audit'); f.g('add', 'docs');
