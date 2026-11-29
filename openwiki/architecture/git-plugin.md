@@ -5,10 +5,8 @@ description: Overview of the Git plugin's architecture, including its core compo
 tags: [git, plugin, architecture]
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-09T19:00:21.953Z
+    at: 2026-11-13T03:01:24.127Z
 sources:
-  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
-    resource: repo://cli.mjs
   - id: openwiki-source-a533dedbdb425ee0853ea514
     resource: repo://src/registry.spec.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-09T19:00:21.953Z" }

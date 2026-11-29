@@ -3,9 +3,6 @@ type: architecture
 title: Git Runtime Architecture
 description: Runtime flow and integration of Git operations including authentication, commit guards, and undo functionality
 tags: [git, runtime, operations]
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T20:37:27.692Z
 sources:
   - id: openwiki-source-98c67528265205c4d8160cc2
     resource: repo://src/lib/runtime.mjs
@@ -14,6 +11,9 @@ sources:
   - id: openwiki-source-b36ce01cbd7b1f8ffe5f1dac
     resource: repo://src/ops/commit.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-10T06:00:50.842Z" }
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-13T03:01:24.127Z
 ---
 
 The Git runtime architecture handles core Git operations while enforcing security and consistency through a layered plugin model.

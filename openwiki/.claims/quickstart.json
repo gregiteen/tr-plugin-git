@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cdadabfb3955f316757b018f77bc51459689fd6d7856537ac37f329a5c9ff406",
+  "pageVersion": "sha256:c6fbedf33736cf3ba7d352281e537a3ac72742845ffef2eba3fd681e29423908",
   "claims": [
     {
       "id": "claim_bf4842ecc4f4440d964ce39cfd013511",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:fb853302862abe0e82f93f2104ed53eaf34aec5f81b129ee9df43031001af978"
+          "version": "repo-file-v1:sha256:b8f935dc49affea073c29ba0f1a29b2f556e5db4bd6f6121a1643dbbdd7a85a3"
         }
       ]
     },
@@ -18,17 +18,17 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:fb853302862abe0e82f93f2104ed53eaf34aec5f81b129ee9df43031001af978"
+          "version": "repo-file-v1:sha256:b8f935dc49affea073c29ba0f1a29b2f556e5db4bd6f6121a1643dbbdd7a85a3"
         },
         {
           "resource": "repo://plugin.json",
-          "version": "repo-file-v1:sha256:c643b408291f3be2973c422fc9bf671b18c1b193babbe9e3bdfd0d08d931ee61"
+          "version": "repo-file-v1:sha256:510b42ad1023efb9123dc6325dad31a768cf0175688c0b5a5c9e6970b58f52d0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-12T20:37:27.692Z"
+    "at": "2026-11-13T03:01:24.127Z"
   }
 }

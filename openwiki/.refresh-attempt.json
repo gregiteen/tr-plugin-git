@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-14T10:21:15.960Z",
-  "completedAt": "2026-11-14T10:21:18.498Z",
-  "sourceCommit": "664f66e9b5cba509771e4b4e3c75953eb4a17d3e",
+  "startedAt": "2026-11-18T10:22:02.284Z",
+  "completedAt": "2026-11-18T10:24:41.696Z",
+  "sourceCommit": "10152455525e59f43ebf0f74faa616b8b2cc56f8",
   "action": "partial",
   "mode": "update",
-  "exitCode": 1,
+  "exitCode": 0,
   "signal": null,
   "error": "",
-  "stdout": "",
-  "stderr": "Insufficient credits. Add more using https://openrouter.ai/settings/credits | metadata: {\"limit_source\":\"openrouter_credits\",\"remedy_hint\":\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\"}\n\nError Diagnostics\nopenRouterDebug: {\n  \"request\": {\n    \"bodyBytes\": 15532,\n    \"messageChars\": 9793,\n    \"messageCount\": 2,\n    \"method\": \"POST\",\n    \"model\": \"deepseek/deepseek-v4.1-flash\",\n    \"stream\": false,\n    \"toolCount\": 5,\n    \"toolNames\": [\n      \"submit_plan\",\n      \"ls\",\n      \"read_file\",\n      \"glob\",\n      \"grep\"\n    ],\n    \"url\": \"https://openrouter.ai/api/v1/chat/completions\"\n  },\n  \"response\": {\n    \"bodyPreview\": \"{\\\"error\\\":{\\\"message\\\":\\\"Insufficient credits. Add more using https://openrouter.ai/settings/credits\\\",\\\"code\\\":402,\\\"metadata\\\":{\\\"limit_source\\\":\\\"openrouter_credits\\\",\\\"remedy_hint\\\":\\\"Add credits at https://openrouter.ai/settings/credits, or lower max_tokens / prompt size to fit your remaining balance.\\\"}}}\",\n    \"headers\": {\n      \"cf-ray\": \"a5a549d84b3be74b-DEN\",\n      \"content-type\": \"application/json\"\n    },\n    \"status\": 402,\n    \"statusText\": \"Payment Required\"\n  }\n}\n"
+  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nResuming repository wiki planning\nDocumenting page 1 of 6 · /openwiki/architecture/git-plugin.md\nDocumenting page 2 of 6 · /openwiki/architecture/git-runtime.md\nDocumenting page 3 of 6 · /openwiki/concepts/git-hygiene.md\nDocumenting page 4 of 6 · /openwiki/integrations/auth-store.md\nDocumenting page 5 of 6 · /openwiki/workflows/git-operations.md\n/openwiki/workflows/git-operations.md was restored after its worker exited without submitting. It was skipped for this update and will be reconsidered on the next update.\nDocumenting page 6 of 6 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
+  "stderr": ""
 }

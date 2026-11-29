@@ -119,3 +119,12 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - [ ] Bundled copy in total-recall's scaffold updates at core's next release
 
 - `2026-11-29T18:22Z` — Claude Code (Opus 5.5), Mac mini. SUBMODULE-SCAN-01 as above. Includes the automatic `total-recall-brain` 3.52.3 dev pin the suite ran against.
+
+### SECRET-LOCATE-01 — a refusal says where the match is (2026-11-29)
+
+- [x] Audit: a whole-repo docs commit was refused with only `Auth secret match: TELEGRAM_ALLOWED_USERS`; with search blocked the only way to find the file was committing subsets until one was refused.
+- [x] Tests first in `src/ops/secret-firewall.spec.mjs` (file and line; several files and lines; push `path@commit:line`); old exact messages updated. Firewall 15/15, plugin suite 146/146.
+- [x] `checkSecrets` keeps one batched scan for a clean commit; after a match it rescans each staged or outgoing file alone and halves its lines (at most 400 extra scans), and reports `KEY in path:line`. Values never enter the process; a commit's patch text is reported only for keys no file accounts for.
+- [ ] Release 2.3.5, reinstall the linked install, use it to redact the value in total-recall-projects.
+
+- `2026-11-29T19:34Z` — Claude Code (Opus 5.5), Mac mini. SECRET-LOCATE-01 as above, on Greg's "fix that please" / "fix it first". Commits with it the finished GIT_PLUGIN_QUICKSTART write-up (README quick start and its project folder), the regenerated openwiki pages, refreshed instruction surfaces and the automatic `total-recall-brain` 3.52.4 dev pin the suite ran against.

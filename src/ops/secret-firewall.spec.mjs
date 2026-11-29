@@ -16,7 +16,23 @@ describe('secret firewall', () => {
     f.commit();
     f.write('binary', Buffer.from('\0fixture-secret-token\0'));
     f.g('add', 'binary');
-    expect(checkSecrets(['commit', '--amend'], f.ctx)).toEqual({ refuse: 'Auth secret match: ACCESS_TOKEN' });
+    expect(checkSecrets(['commit', '--amend'], f.ctx)).toEqual({ refuse: 'Auth secret match: ACCESS_TOKEN in binary:1' });
+  });
+  it('names the file and line that hold a match, never the value (2026-11-29)', () => {
+    f.commit();
+    f.write('clean.md', 'nothing here\n'.repeat(40));
+    f.write('leak.md', `${'line\n'.repeat(37)}user=fixture-secret-token\n${'more\n'.repeat(20)}`);
+    f.g('add', 'clean.md', 'leak.md');
+    const refused = checkSecrets(['commit'], f.ctx)?.refuse;
+    expect(refused).toBe('Auth secret match: ACCESS_TOKEN in leak.md:38');
+    expect(refused).not.toContain('fixture-secret-token');
+  });
+  it('names every file and line when a key appears in several places', () => {
+    f.commit();
+    f.write('a.md', 'fixture-secret-token\n');
+    f.write('b.md', 'x\ny\nfixture-secret-token\nz\nfixture-secret-token\n');
+    f.g('add', 'a.md', 'b.md');
+    expect(checkSecrets(['commit'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN in a.md:1; ACCESS_TOKEN in b.md:3,5');
   });
   it('reloads hashes after rotation and accepts a clean staged diff', () => {
     f.commit(); f.write('file', 'fixture-secret-token'); f.g('add', 'file');
@@ -30,7 +46,7 @@ describe('secret firewall', () => {
     expect(checkSecrets(['commit'], f.ctx)).toBeUndefined();
     // Moving the secret elsewhere in the same commit is still refused.
     f.write('other', 'fixture-secret-token'); f.g('add', 'other');
-    expect(checkSecrets(['commit'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
+    expect(checkSecrets(['commit'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN in other:1');
   });
   it('lets a push carry a redaction whose only match is the removed line', () => {
     f.commit('file', 'fixture-secret-token');
@@ -44,7 +60,7 @@ describe('secret firewall', () => {
     f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
     f.g('push', '-q', 'origin', 'main');
     f.commit('file', 'fixture-secret-token'); f.commit('file', 'clean now');
-    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
+    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toMatch(/^Auth secret match: ACCESS_TOKEN in file@[0-9a-f]{8}:1$/);
   });
   it('skips a submodule entry, whose commit is not in this repository, and still scans the rest (2026-11-29)', () => {
     f.commit();
@@ -55,7 +71,7 @@ describe('secret firewall', () => {
     f.g('commit', '-q', '-m', 'add submodule');
     expect(checkSecrets(['push', 'origin', 'main'], f.ctx)).toBeUndefined();
     f.commit('file', 'fixture-secret-token');
-    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
+    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toMatch(/^Auth secret match: ACCESS_TOKEN in file@[0-9a-f]{8}:1$/);
   });
   it('fails closed on auth or git errors and ignores help and other commands', () => {
     f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';

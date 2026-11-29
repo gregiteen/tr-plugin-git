@@ -3,9 +3,6 @@ type: workflow
 title: Git Operations Workflows
 description: Describes common Git operations and their workflows, including error handling and recovery procedures.
 tags: [git, workflow, repository]
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T20:37:27.692Z
 sources:
   - id: openwiki-source-6e6e0516c7e2cc93dd718b69
     resource: repo://cli.mjs

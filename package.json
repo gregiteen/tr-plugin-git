@@ -1,6 +1,6 @@
 {
   "name": "tr-plugin-git",
-  "version": "2.3.4",
+  "version": "2.3.5",
   "type": "module",
   "description": "Reports the state of the current git repository: branch, dirty files, unpushed commits and stashes.",
   "scripts": {
@@ -8,7 +8,7 @@
     "ssss": "ssss"
   },
   "devDependencies": {
-    "total-recall-brain": "3.52.3",
+    "total-recall-brain": "3.52.4",
     "vitest": "^4.1.10"
   },
   "license": "MIT",
