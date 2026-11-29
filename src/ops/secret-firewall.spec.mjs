@@ -46,6 +46,17 @@ describe('secret firewall', () => {
     f.commit('file', 'fixture-secret-token'); f.commit('file', 'clean now');
     expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
   });
+  it('skips a submodule entry, whose commit is not in this repository, and still scans the rest (2026-11-29)', () => {
+    f.commit();
+    f.g('init', '--bare', 'remote.git'); f.g('remote', 'add', 'origin', './remote.git');
+    f.g('push', '-q', 'origin', 'main');
+    f.g('update-index', '--add', '--cacheinfo', `160000,${'ab'.repeat(20)},sub`);
+    expect(checkSecrets(['commit'], f.ctx)).toBeUndefined();
+    f.g('commit', '-q', '-m', 'add submodule');
+    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)).toBeUndefined();
+    f.commit('file', 'fixture-secret-token');
+    expect(checkSecrets(['push', 'origin', 'main'], f.ctx)?.refuse).toBe('Auth secret match: ACCESS_TOKEN');
+  });
   it('fails closed on auth or git errors and ignores help and other commands', () => {
     f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
     expect(checkSecrets(['commit'], f.ctx)?.refuse).toContain('could not complete');

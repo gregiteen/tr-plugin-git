@@ -108,3 +108,14 @@ Audit: `checkRules` (`src/ops/rules.mjs`) refuses a push when any outgoing commi
 - [ ] Bundled copy in total-recall's scaffold updates at core's next release
 
 - `2026-11-28T23:32Z` — Claude Code (Opus 5.5), Mac mini. PUSH-TIPS-01 as above. Identity and `docs/projects` checks still read every outgoing commit. Includes the automatic `total-recall-brain` 3.51.2 dev pin the suite ran against.
+
+## SUBMODULE-SCAN-01 — Secret firewall skips submodule entries (2026-11-29)
+
+Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or changed tree entry as a blob. A submodule entry (mode 160000) names a commit in another repository, so `cat-file blob` fails and the firewall refuses the push with "Cannot scan an outgoing object". Found pushing the pre-rewrite total-recall history backup (one commit adds a `knowledge-catalog` submodule). The commit path had the same failure through `git show :<path>`.
+
+- [x] `changedBlobs` reads blob ids from `--raw -z` output and skips mode 160000; commit and push paths both use it
+- [x] Regression spec: a staged and pushed submodule entry passes; a secret in a later commit is still refused
+- [x] `npm test` 19 files, 144 tests passed; version 2.3.4
+- [ ] Bundled copy in total-recall's scaffold updates at core's next release
+
+- `2026-11-29T18:22Z` — Claude Code (Opus 5.5), Mac mini. SUBMODULE-SCAN-01 as above. Includes the automatic `total-recall-brain` 3.52.3 dev pin the suite ran against.

@@ -40,6 +40,20 @@ export function publishedPatchText(patch) {
   return String(patch).split('\n').filter((line) => !(line.startsWith('-') && !line.startsWith('---'))).join('\n');
 }
 
+/**
+ * Blob ids that a `--raw -z` diff adds or changes. A submodule entry (mode 160000) names a commit
+ * in another repository, so this one has no content to scan: reading it as a blob failed every
+ * push of a history that once added a submodule (2026-11-29).
+ */
+export function changedBlobs(rawZ) {
+  const ids = [];
+  for (const entry of String(rawZ).split('\0')) {
+    const m = entry.match(/^:\d+ (\d+) [a-f0-9]+ ([a-f0-9]+) [ACMRT]/);
+    if (m && m[1] !== '160000' && !/^0+$/.test(m[2])) ids.push(m[2]);
+  }
+  return ids;
+}
+
 export function checkSecrets(args, ctx) {
   const call = invocation(args, ctx);
   if (!['commit', 'push'].includes(call.command) || helpOnly(args)) return;
@@ -51,9 +65,8 @@ export function checkSecrets(args, ctx) {
     const add = value => chunks.push(Buffer.isBuffer(value) ? value.toString('utf8') : value);
     if (call.command === 'commit') {
       add(publishedPatchText(gitText(call.ctx, ['diff', '--cached', '--no-ext-diff', '--no-textconv', '--binary', '--'])));
-      const paths = gitText(call.ctx, ['diff', '--cached', '--name-only', '--diff-filter=ACMRT', '-z', '--']).split('\0').filter(Boolean);
-      for (const file of paths) {
-        const row = call.ctx.git(['show', `:${file}`], { encoding: null });
+      for (const blob of changedBlobs(gitText(call.ctx, ['diff', '--cached', '--raw', '--no-abbrev', '--diff-filter=ACMRT', '-z', '--']))) {
+        const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null });
         if (row.error || row.status !== 0) throw new Error('Cannot scan a staged object');
         add(row.stdout);
       }
@@ -62,12 +75,10 @@ export function checkSecrets(args, ctx) {
       for (const commit of outgoingCommits(call.ctx, call.args)) {
         add(publishedPatchText(gitText(call.ctx, ['show', '--format=fuller', '--root', '--no-ext-diff', '--no-textconv', '--binary', commit, '--'])));
         // Raw blobs of the files this commit changed: a binary patch does not contain the original bytes.
-        const changed = gitText(call.ctx, ['diff-tree', '-r', '-z', '--root', '--no-commit-id', commit]).split('\0').filter(Boolean);
-        for (const entry of changed) {
-          const m = entry.match(/^:\d+ \d+ [a-f0-9]+ ([a-f0-9]+) [ACMRT]/);
-          if (!m || /^0+$/.test(m[1]) || scanned.has(m[1])) continue;
-          scanned.add(m[1]);
-          const row = call.ctx.git(['cat-file', 'blob', m[1]], { encoding: null });
+        for (const blob of changedBlobs(gitText(call.ctx, ['diff-tree', '-r', '-z', '--root', '--no-commit-id', commit]))) {
+          if (scanned.has(blob)) continue;
+          scanned.add(blob);
+          const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null });
           if (row.error || row.status !== 0) throw new Error('Cannot scan an outgoing object');
           add(row.stdout);
         }
