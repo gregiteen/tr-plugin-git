@@ -49,3 +49,7 @@ SSSS events (`git.snapshot`, `git.commit_context`, `git.push_approved`) in the r
 ## Failure ownership
 
 `git cli update --scheduled` returns the owner's failure and status code. The Automations scheduler uses that receipt for escalation. Manual CLI update retains its direct diagnostic and alert.
+
+## Decision default integration
+
+Keep the existing model-free Decision request. At the Git consumer boundary, interpret the structured Decision failure using recognized safe reasons. Unrecognized output keeps a generic Git error. An abstention with a usable JSON response takes the existing manual-review path. Git continues to evaluate the returned choice and confidence against its current gate.

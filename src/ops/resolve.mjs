@@ -1,6 +1,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { git, trJSON, commitContext, operation, output } from '../lib/context.mjs';
+import { git, tr, commitContext, operation, output } from '../lib/context.mjs';
+
+const profileSetup = 'total-recall ai-models profile set --app decision --use default --provider openrouter --model <model-id>';
+const decisionErrors = {
+  profile_missing: `No model configured. Create the decision/default profile with: ${profileSetup}`,
+  profile_invalid: `The decision/default profile must have an OpenAI or OpenRouter primary model. Update it with: ${profileSetup}`,
+  profile_unavailable: 'Could not read the decision/default profile. Check: total-recall ai-models profile get --app decision --use default',
+  credential_missing: 'No configured Decision credential found in Auth',
+  auth_unavailable: 'Could not read the configured Decision credential from Auth',
+  credential_invalid: 'Invalid credential name',
+  credential_endpoint: 'The OpenRouter credential is only available to the official Decisions endpoint',
+  provider_invalid: 'Decision provider must be openai or openrouter',
+  provider_failed: 'Decision request failed or timed out',
+};
+
+function resolveDecision(ctx, state, questions) {
+  const result = tr(ctx, ['decision', 'run', '--state', JSON.stringify(state), '--questions', JSON.stringify(questions), '--json']);
+  const generic = 'Total Recall decision failed';
+  if (result.error) throw new Error(generic);
+  let response;
+  try { response = JSON.parse(result.stdout); }
+  catch { throw new Error(result.status === 0 ? 'Total Recall decision returned invalid JSON' : generic); }
+  if (response?.ok === false) {
+    // The owner supplies a code. Translate it to safe text without relaying stdout or stderr.
+    const code = response.error_code;
+    const reason = typeof code === 'string' && Object.hasOwn(decisionErrors, code) ? decisionErrors[code] : null;
+    throw new Error(reason ? `${generic}: ${reason}` : generic);
+  }
+  if (response?.ok !== true || (result.status !== 0 && result.status !== 4)) throw new Error(generic);
+  return response;
+}
 
 export const operations = {
   resolve: operation('Propose a conflict resolution from recorded intent', 'resolve [--apply] [--json]', async (args, ctx) => {
@@ -33,7 +63,7 @@ export const operations = {
         if (sides[name]?.includes('\0') || sides[name]?.includes('\ufffd')) throw new Error('Binary conflicts need manual resolution');
       }
       const original = fs.existsSync(target) ? fs.readFileSync(target) : null;
-      const response = trJSON(ctx, ['decision', 'run', '--state', JSON.stringify({ file, intents, sides }), '--questions', JSON.stringify(questions), '--json']);
+      const response = resolveDecision(ctx, { file, intents, sides }, questions);
       const answer = response.answers?.resolution;
       const choice = response.ok === true && response.act === true && answer?.act !== false && Number.isFinite(answer?.confidence) && answer.confidence >= 0.8 && answer.confidence <= 1 && ['ours', 'theirs'].includes(answer.choice) ? answer.choice : 'manual';
       proposals.push({ file, choice, confidence: answer?.confidence ?? null, content: choice === 'manual' ? null : sides[choice], delete: choice !== 'manual' && sides[choice] === null, original, target });

@@ -21,6 +21,8 @@ describe('resolve', () => {
     expect(f.result()).toMatchObject({ applied: false, proposals: [{ file: 'a.txt', choice: 'theirs', content: 'theirs\n' }] });
     expect(fs.readFileSync(path.join(f.cwd, 'a.txt'), 'utf8')).toBe(before);
     const request = f.readCalls()[0];
+    expect(request).not.toContain('--model');
+    expect(request).not.toContain('--provider');
     const state = JSON.parse(request[request.indexOf('--state') + 1]);
     expect(state.intents.ours.message).toContain('Our intent');
     expect(state.intents.theirs.decisions).toContain('Use theirs');
@@ -29,13 +31,28 @@ describe('resolve', () => {
     expect(f.g('ls-files', '--unmerged')).toBe('');
   });
   it('does not apply abstained or malformed decisions', async () => {
-    f.set({ 'decision run': { body: { ok: true, act: false, answers: { resolution: { choice: 'ours', confidence: 1 } } } } });
+    f.set({ 'decision run': { status: 4, body: { ok: true, act: false, answers: { resolution: { choice: 'ours', confidence: 1 } } } } });
     expect(await operations.resolve.run([], f.ctx)).toBe(0);
     expect(f.result().proposals[0].choice).toBe('manual');
     expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(1);
     expect(f.g('ls-files', '--unmerged')).not.toBe('');
     f.set({ 'decision run': { body: 'bad json' } });
     expect(await operations.resolve.run(['--apply'], f.ctx)).toBe(1);
+  });
+  it('explains the missing default profile without forwarding the child error text', async () => {
+    const before = f.g('ls-files', '--unmerged');
+    f.set({ 'decision run': { status: 2, body: { ok: false, error_code: 'profile_missing', error: 'fixture-secret' } } });
+    expect(await operations.resolve.run([], f.ctx)).toBe(1);
+    expect(f.result()).toEqual({
+      ok: false,
+      error: 'Total Recall decision failed: No model configured. Create the decision/default profile with: total-recall ai-models profile set --app decision --use default --provider openrouter --model <model-id>',
+    });
+    expect(f.g('ls-files', '--unmerged')).toBe(before);
+  });
+  it('does not relay an unrecognized child failure', async () => {
+    f.set({ 'decision run': { status: 2, body: { ok: false, error_code: 'unknown', error: 'fixture-secret' } } });
+    expect(await operations.resolve.run([], f.ctx)).toBe(1);
+    expect(f.result()).toEqual({ ok: false, error: 'Total Recall decision failed' });
   });
   it('refuses a changed file after a decision and preserves the new edit', async () => {
     // The decision stub cannot mutate application state. Inject the concurrent edit

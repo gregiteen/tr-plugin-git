@@ -144,3 +144,9 @@ Two defects were found while landing it. `secret-firewall.mjs` caught every fail
 ## 2026-11-30 duplicate scheduled Git alert audit
 
 The Git owner emits a direct alert when its updater fails. The scheduler also observes the same failure and emits an alert. On the cloud node the paired Telegram receipts were 7337 and 7338. The Mac mini now resolves current Git through Homebrew. The cloud node still resolves an unmanaged Git at `/usr/local/bin/git` and the owner has no supported updater for it.
+
+## Decision default integration (2026-12-01)
+
+`src/ops/resolve.mjs` submits both sides and their commit intent to `total-recall decision run --json` without a model override. `src/lib/context.mjs` discards all failing child stdout and stderr. The unconfigured installed Decision command exits 2, so a real conflict currently hides the actionable configuration failure behind a generic message. The Mac mini Auth owner lists the shared OpenRouter key. OpenRouter documents typed choice and confidence in its Decisions API. [Decisions API](https://openrouter.ai/docs/guides/features/decisions)
+
+The Mac mini baseline passed 146 tests across 19 files.

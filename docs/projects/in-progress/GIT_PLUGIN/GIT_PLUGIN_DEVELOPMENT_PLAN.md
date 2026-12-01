@@ -33,3 +33,9 @@ R13–R19.
 ## Alert routing repair
 
 Guard the direct alert on the CLI invocation type and test both manual and scheduled failure paths. Verify the Mini CLI remains current and retain the cloud updater choice as an open operator decision.
+
+## Decision default integration
+
+1. Preserve the model-free call and handle structured Decision failures at the resolve boundary.
+2. Test missing profile, secret-shaped diagnostics and abstention with the existing conflict fixture. Run plugin-check and the full owner gate on the Mac mini.
+3. Verify a live proposal and the unchanged conflict stages and file, then record the release and shared installation.

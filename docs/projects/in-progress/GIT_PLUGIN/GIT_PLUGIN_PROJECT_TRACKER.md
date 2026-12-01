@@ -143,3 +143,15 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 
 - `2026-11-30T18:42:46Z` | Codex | Scheduled Git failures now return one owner receipt for Automations on the Mini. Existing cloud installer decision remains open.
 - `2026-12-01T08:26Z` | Codex | Fleet sweep preserved the scheduled failure receipt, owner test and dependency pin. The full owner gate passed on the Mini. The cloud Git installer choice remains open.
+
+## Decision default integration
+
+- [x] GIT-DEFAULT-1. Confirm the existing model-free Decision invocation and trace the missing error.
+- [x] GIT-DEFAULT-2. Preserve recognized safe owner reasons and cover them with tests.
+- [ ] GIT-DEFAULT-3. Verify gates, live conflict preview and release installation.
+
+### Action Log
+
+- `2026-12-01T08:37Z` | Codex | Audited Decision integration | Confirmed the missing-model exit 2 is discarded by Git’s generic child error. The existing resolve command supplies no model. | `src/ops/resolve.mjs`, `src/lib/context.mjs`, `total-recall decision test --json`
+- `2026-12-01T08:44Z` | Codex | Implemented and verified the Decision failure contract | Git maps recognized owner reason codes to safe text, ignores arbitrary output, and accepts valid exit-4 abstentions as manual proposals. The Mac mini full gate passed 148/148 tests across 19 files, and plugin-check passed. | `src/ops/resolve.spec.mjs`, `total-recall code-quality run --tier full`
+- `2026-12-01T08:44Z` | Codex | Ran a real conflict proposal with the staged plugins | Exit 0, `greeting.txt` choice `manual`, confidence 0.99, `applied:false`. File SHA-256 and unmerged index entries matched before and after. The staged Decision status named `decision/default` with its key listed in Auth. | `total-recall git resolve --json`, `total-recall decision status --json`
