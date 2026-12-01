@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Development Plan
 
+## GIT-SCHED-01
+
+Test an existing Homebrew Git that is shadowed by Apple Git. Test verification when Homebrew installs Git for the first time. Check the released command with system directories first and keep the scheduled receipt as the acceptance check.
+
 > **Project Prefix**: `GIT_PLUGIN`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Claude Code (Opus 5.5), Mac mini

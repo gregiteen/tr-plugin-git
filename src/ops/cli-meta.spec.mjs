@@ -135,6 +135,34 @@ describe('Git CLI metadata and updates', () => {
     expect(report().error).toContain('Homebrew');
   });
 
+  it.each([true, false])('verifies Homebrew even when Apple Git is first on PATH (already installed: %s)', async installed => {
+    ctx.env.PATH = `/usr/bin:${f.bin}`;
+    const brewGit = path.join(f.bin, 'git');
+    if (installed) fs.writeFileSync(updated, 'done');
+    else fs.rmSync(brewGit);
+    f.writeBin('brew', `
+      import fs from 'node:fs';
+      import path from 'node:path';
+      const args = process.argv.slice(2);
+      fs.appendFileSync(process.env.SPEC_CALLS, JSON.stringify(['brew', ...args]) + '\\n');
+      if (args[0] === '--prefix') console.log(process.env.SPEC_BREW_PREFIX);
+      if (args[0] === 'install') fs.writeFileSync(path.join(process.env.SPEC_BREW_PREFIX, 'bin', 'git'), '#!/bin/sh', { mode: 0o755 });
+    `);
+    const native = ctx.git;
+    ctx.git = (args, options) => {
+      if (args[0] === '--version') {
+        return { status: 0, stdout: options.binary === fs.realpathSync('/usr/bin/git') ? 'git version 2.50.1 (Apple Git-151)\n' : 'git version 2.56.0\n' };
+      }
+      return native(args, options);
+    };
+    expect(await run()).toBe(0);
+    expect(report()).toMatchObject({ install_source: 'apple-clt', versions_behind: 3 });
+    expect(await run('update', '--scheduled')).toBe(0);
+    expect(report()).toMatchObject({ ok: true, updated: !installed, cli: { version: '2.56.0', install_source: 'brew', versions_behind: 0 } });
+    if (!installed) expect(f.calls()).toContainEqual(['brew', 'install', 'git']);
+    else expect(f.calls().some(args => args[0] === 'brew' && ['install', 'upgrade'].includes(args[1]))).toBe(false);
+  });
+
   it('does not infer a pass from a failed build-options command', async () => {
     const native = ctx.git;
     ctx.git = (args, options) => args[0] === 'version' ? { status: 128 } : native(args, options);

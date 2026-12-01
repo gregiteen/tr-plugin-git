@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Audit
 
+## Scheduled Git update follow-up (2026-12-01)
+
+**GIT-SCHED-01.** The Mini's 14:54:59Z task receipt reports that the installer returned but Git remained behind. With system directories first, `git cli --json` identifies Apple Git 2.50.1, 15 stable releases behind. The regular scheduled invocation under the interactive PATH identifies Homebrew Git 2.56.1, zero behind. The update discovers a Homebrew install through Brew but verifies whichever Git still wins PATH. The fix is confined to the installer and version probe. It uses the documented [Homebrew formula prefix](https://docs.brew.sh/How-to-Build-Software-Outside-Homebrew-with-Homebrew-keg-only-Dependencies) and the existing Git and state contracts.
+
 > **Project Prefix**: `GIT_PLUGIN`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Claude Code (Opus 5.5), Mac mini

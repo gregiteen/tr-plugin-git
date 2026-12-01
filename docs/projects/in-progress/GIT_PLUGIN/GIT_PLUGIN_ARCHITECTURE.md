@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Architecture
 
+## GIT-SCHED-01
+
+Resolve Homebrew's installed Git with `brew --prefix git` and use its executable for the updater's version and build probes. Use its stable formula path to resolve the executable again after an install. Keep the existing upstream source and installer selection.
+
 > **Project Prefix**: `GIT_PLUGIN`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Claude Code (Opus 5.5), Mac mini

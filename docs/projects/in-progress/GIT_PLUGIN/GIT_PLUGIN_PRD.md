@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Product Requirements
 
+## GIT-SCHED-01
+
+Git maintenance must check and verify the installation it actually updates. On macOS, a discoverable Homebrew-managed Git takes precedence for maintenance when the shell resolves the Apple CLI Tools Git. Plain metadata continues to show the executable selected by PATH.
+
 > **Project Prefix**: `GIT_PLUGIN`
 > **Kanban State**: 🏗️ In Progress
 > **Author**: Claude Code (Opus 5.5), Mac mini
