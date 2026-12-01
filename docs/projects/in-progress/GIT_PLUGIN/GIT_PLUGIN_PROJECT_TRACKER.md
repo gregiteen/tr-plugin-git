@@ -148,10 +148,13 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 
 - [x] GIT-DEFAULT-1. Confirm the existing model-free Decision invocation and trace the missing error.
 - [x] GIT-DEFAULT-2. Preserve recognized safe owner reasons and cover them with tests.
-- [ ] GIT-DEFAULT-3. Verify gates, live conflict preview and release installation.
+- [x] GIT-DEFAULT-3. Verify gates, live conflict preview and release installation.
 
 ### Action Log
 
 - `2026-12-01T08:37Z` | Codex | Audited Decision integration | Confirmed the missing-model exit 2 is discarded by Git’s generic child error. The existing resolve command supplies no model. | `src/ops/resolve.mjs`, `src/lib/context.mjs`, `total-recall decision test --json`
 - `2026-12-01T08:44Z` | Codex | Implemented and verified the Decision failure contract | Git maps recognized owner reason codes to safe text, ignores arbitrary output, and accepts valid exit-4 abstentions as manual proposals. The Mac mini full gate passed 148/148 tests across 19 files, and plugin-check passed. | `src/ops/resolve.spec.mjs`, `total-recall code-quality run --tier full`
 - `2026-12-01T08:44Z` | Codex | Ran a real conflict proposal with the staged plugins | Exit 0, `greeting.txt` choice `manual`, confidence 0.99, `applied:false`. File SHA-256 and unmerged index entries matched before and after. The staged Decision status named `decision/default` with its key listed in Auth. | `total-recall git resolve --json`, `total-recall decision status --json`
+- `2026-12-01T08:50Z` | Codex | Verified Git 2.3.6 from GitHub in the Mac mini shared plugin folder | Origin’s `main` and annotated `v2.3.6` tag resolve to `4fcbb2a4301ca572608fb03ae74fca8478453f71`. The clean staged release passed 148/148 tests with the pinned host. Installed code hashes match. A real conflict returned `manual` at 1.00 confidence with `applied:false`; file SHA-256 and unmerged index entries matched before and after. An isolated absent-profile run returned Decision exit 2 and Git exit 1 with the exact AI Models setup command. | `total-recall git ls-remote`, `total-recall plugin info git`, `total-recall git resolve --json`
+- `2026-12-01T08:56Z` | Codex | Started GIT-DEFAULT-4 | Reproduced the generic Git error for a Decision timeout configuration failure in a temporary conflict. The plans specify a complete fixed-message mapping for Decision `run` codes and a secret-suppression test. | `src/ops/resolve.mjs`, installed CLI audit
+- `2026-12-01T09:02Z` | Codex | Validated the staged Git 2.3.7 release | The clean source passed all 149 tests across 19 files. Plugin-check and the configured full gate passed. All 23 owner failure codes map to fixed text, and the timeout regression proved arbitrary child error text is suppressed. | `src/ops/resolve.spec.mjs`, `npm test`, `total-recall code-quality run --tier full`

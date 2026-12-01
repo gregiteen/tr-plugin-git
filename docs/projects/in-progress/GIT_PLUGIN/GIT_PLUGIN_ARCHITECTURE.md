@@ -53,3 +53,7 @@ SSSS events (`git.snapshot`, `git.commit_context`, `git.push_approved`) in the r
 ## Decision default integration
 
 Keep the existing model-free Decision request. At the Git consumer boundary, interpret the structured Decision failure using recognized safe reasons. Unrecognized output keeps a generic Git error. An abstention with a usable JSON response takes the existing manual-review path. Git continues to evaluate the returned choice and confidence against its current gate.
+
+## Exported Decision defaults and safe failure follow-up
+
+Keep the existing Git allowlist and synchronize it with the Decision `run` failure catalog. The child controls only the reason code. Git substitutes its own fixed text, and unknown codes and malformed results retain the generic failure path.

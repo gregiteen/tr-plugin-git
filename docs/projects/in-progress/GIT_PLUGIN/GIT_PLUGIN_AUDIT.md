@@ -150,3 +150,7 @@ The Git owner emits a direct alert when its updater fails. The scheduler also ob
 `src/ops/resolve.mjs` submits both sides and their commit intent to `total-recall decision run --json` without a model override. `src/lib/context.mjs` discards all failing child stdout and stderr. The unconfigured installed Decision command exits 2, so a real conflict currently hides the actionable configuration failure behind a generic message. The Mac mini Auth owner lists the shared OpenRouter key. OpenRouter documents typed choice and confidence in its Decisions API. [Decisions API](https://openrouter.ai/docs/guides/features/decisions)
 
 The Mac mini baseline passed 146 tests across 19 files.
+
+## Exported Decision defaults and safe failure follow-up
+
+On the released Git plugin, a real temporary merge conflict with `DECISION_TIMEOUT=invalid` produced only `Total Recall decision failed`. Decision itself exited 2 with `Invalid decision timeout` and no error code. Git currently translates a fixed set of owner codes and suppresses raw output. The missing-profile behavior and live conflict preview already work.

@@ -39,3 +39,7 @@ Guard the direct alert on the CLI invocation type and test both manual and sched
 1. Preserve the model-free call and handle structured Decision failures at the resolve boundary.
 2. Test missing profile, secret-shaped diagnostics and abstention with the existing conflict fixture. Run plugin-check and the full owner gate on the Mac mini.
 3. Verify a live proposal and the unchanged conflict stages and file, then record the release and shared installation.
+
+## Exported Decision defaults and safe failure follow-up
+
+Add Decision’s newly coded run failures to the resolve mapping. Use a real-conflict unit fixture with recognized codes, secret-shaped child payloads, and unknown codes. Run the full Git gate and prove invalid-timeout and live preview behavior with both shared installs.

@@ -58,3 +58,7 @@ The scheduler owns scheduled upgrade failures. Keep the existing manual update d
 - GIT-DEFAULT-1. Resolve must inherit the Decision plugin’s default profile and keep preview as the default operation.
 - GIT-DEFAULT-2. For expected Decision failures, surface the actionable owner reason from its JSON contract. Arbitrary child output and potential secret values must remain private.
 - GIT-DEFAULT-3. Verify error handling in the owner suite and make a temporary two-sided text conflict to prove that live preview returns a choice and confidence without changing the worktree or index.
+
+## Exported Decision defaults and safe failure follow-up
+
+GIT-DEFAULT-4. Preserve every safe code emitted by Decision's `run` command as an actionable fixed-text reason, including invalid timeouts. Suppress raw error text, stdout and stderr from failed child calls.

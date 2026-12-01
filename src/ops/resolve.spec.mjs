@@ -54,6 +54,16 @@ describe('resolve', () => {
     expect(await operations.resolve.run([], f.ctx)).toBe(1);
     expect(f.result()).toEqual({ ok: false, error: 'Total Recall decision failed' });
   });
+  it('explains the invalid Decision timeout with fixed text and leaves the conflict intact', async () => {
+    const target = path.join(f.cwd, 'a.txt');
+    const before = fs.readFileSync(target, 'utf8');
+    const stages = f.g('ls-files', '--unmerged');
+    f.set({ 'decision run': { status: 2, body: { ok: false, error_code: 'timeout_invalid', error: 'fixture-secret' } } });
+    expect(await operations.resolve.run([], f.ctx)).toBe(1);
+    expect(f.result()).toEqual({ ok: false, error: 'Total Recall decision failed: Invalid decision timeout' });
+    expect(fs.readFileSync(target, 'utf8')).toBe(before);
+    expect(f.g('ls-files', '--unmerged')).toBe(stages);
+  });
   it('refuses a changed file after a decision and preserves the new edit', async () => {
     // The decision stub cannot mutate application state. Inject the concurrent edit
     // at the second content read, after the decision returns.
