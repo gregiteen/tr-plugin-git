@@ -136,18 +136,19 @@ export const operations = {
       ctx = { ...ctx, json };
       const rest = args.filter(a => a !== '--json');
       const isUpdate = rest[0] === 'update';
+      const scheduled = isUpdate && rest.length === 2 && rest[1] === '--scheduled';
       try {
         let report;
         if (!rest.length) report = await collectCli(ctx);
         else if (rest.length === 1 && rest[0] === '--all-nodes') report = await allNodes(ctx);
-        else if (isUpdate && (rest.length === 1 || (rest.length === 2 && rest[1] === '--scheduled'))) report = await update(ctx);
+        else if (isUpdate && (rest.length === 1 || scheduled)) report = await update(ctx);
         else throw new Error('Use cli [--all-nodes] or cli update [--scheduled]');
         emit(ctx, report, JSON.stringify(report, null, 2));
         return report.error || report.ok === false ? 1 : 0;
       } catch (error) {
         const reason = error.message;
         emit(ctx, { ok: false, error: reason, checked_at: new Date().toISOString(), hostname: os.hostname() }, `Git CLI check failed: ${reason}`);
-        if (isUpdate) {
+        if (isUpdate && rest.length === 1) {
           // Fixed message only. Installer and service output can contain private data.
           const alert = tr(['alerts', 'send', '--title', 'Git update failed', '--message', 'Git remains out of date. Run total-recall git cli --json for details.'], ctx);
           if (alert.status !== 0) console.error('The operator alert could not be delivered');

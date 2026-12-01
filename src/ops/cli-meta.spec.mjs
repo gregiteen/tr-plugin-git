@@ -108,6 +108,7 @@ describe('Git CLI metadata and updates', () => {
     expect(await run('update', '--scheduled')).toBe(1);
     expect(report().error).toContain('installer failed');
     expect(JSON.stringify(log.mock.calls)).not.toContain('fixture-sensitive-diagnostic');
+    expect(f.calls().some(args => args[0] === 'alerts')).toBe(false);
   });
 
   it('uses apt only for the package that owns the resolved executable', async () => {

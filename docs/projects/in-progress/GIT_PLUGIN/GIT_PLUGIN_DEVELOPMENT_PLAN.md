@@ -29,3 +29,7 @@ R13–R19.
 ## UNMERGED-01 (2026-11-12)
 
 1. `unmerged` op with specs on temporary repositories (landed, cherry-picked, worktrees, detached, prunable, kept, origin default, registered, summary bound). 2. fleet count and non-repository handling. 3. Firewall cause. 4. Manifest: subcommand and `startup_check`; README; version 2.1.0. 5. Install into the shared folder and bundle into Total Recall's scaffold with its core `startup_check` support.
+
+## Alert routing repair
+
+Guard the direct alert on the CLI invocation type and test both manual and scheduled failure paths. Verify the Mini CLI remains current and retain the cloud updater choice as an open operator decision.

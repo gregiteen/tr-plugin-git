@@ -140,3 +140,7 @@ The plugin reports hygiene well but cannot perform git work, so agents bypass it
 Nothing reported branches or worktrees whose work was not in the default branch. `fleet` flagged only clean linked worktrees with a HEAD older than 30 days. Total Recall's drawer UI sat on the unpushed branch `codex/plugin-workspaces` with 256 uncommitted paths in a worktree for four days, beside about 35 plugin worktrees (mostly detached HEADs with uncommitted changes), and no status showed it. A sweep of the 64 registered paths on the Mac mini finds 47 such branches and worktrees in about 37 repositories.
 
 Two defects were found while landing it. `secret-firewall.mjs` caught every failure as "Secret firewall could not complete", hiding the cause (here, auth turned off for the worktree's project brain). `fleet` reported registered brains that are not git repositories (personal workspace brains, plain folders: 15 on the Mac mini) as unavailable repositories, so it could never report ok.
+
+## 2026-11-30 duplicate scheduled Git alert audit
+
+The Git owner emits a direct alert when its updater fails. The scheduler also observes the same failure and emits an alert. On the cloud node the paired Telegram receipts were 7337 and 7338. The Mac mini now resolves current Git through Homebrew. The cloud node still resolves an unmanaged Git at `/usr/local/bin/git` and the owner has no supported updater for it.

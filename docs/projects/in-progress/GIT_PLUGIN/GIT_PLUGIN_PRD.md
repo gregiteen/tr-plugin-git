@@ -48,3 +48,7 @@ One git entry point for every agent and every machine: `total-recall git`. It ru
 ## UNMERGED-01 (2026-11-12)
 
 `total-recall git unmerged [--registered] [--json]` lists local branches with commits the default branch lacks (rebased or cherry-picked commits count as landed), linked worktrees with uncommitted changes, and detached worktrees with commits on no branch. Stale worktree records and branches kept on purpose (`totalrecall.keepBranch`) are shown, not counted. Its JSON is `{ ok, outstanding, summary, repositories }`; the plugin declares it as `startup_check`, so core shows it in `startup check` and `brief`. `fleet` rows carry the unmerged count. The firewall names its failure cause without quoting child output. A registered folder that is not a git repository is marked `notRepository` and is not a failure; a registered path that is gone is.
+
+## Scheduled update escalation
+
+The scheduler owns scheduled upgrade failures. Keep the existing manual update diagnostic and alert. Preserve the cloud Git configuration until a managed source is selected.

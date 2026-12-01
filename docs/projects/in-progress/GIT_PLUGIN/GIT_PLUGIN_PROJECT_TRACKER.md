@@ -129,3 +129,17 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - [ ] Core bundles 2.3.2: sync the scaffold copy in core 3.52.5.
 
 - `2026-11-29T19:34Z` — Claude Code (Opus 5.5), Mac mini. SECRET-LOCATE-01 as above, on Greg's "fix that please" / "fix it first". Commits with it the finished GIT_PLUGIN_QUICKSTART write-up (README quick start and its project folder), the regenerated openwiki pages, refreshed instruction surfaces and the automatic `total-recall-brain` 3.52.4 dev pin the suite ran against.
+
+### 2026-11-30 scheduled Git alerts
+
+- [x] Verify duplicate Telegram notices and their two sources.
+- [ ] Route scheduled Git failures through Automations only and verify the owner suite.
+- [ ] Choose a managed cloud Git installer source.
+
+- `2026-11-30T18:25Z` | Codex | The Mini readback reported current Homebrew Git. The cloud readback reported an unmanaged executable. Confirmed the scheduled Git handler sent a direct alert before returning a failure to Automations.
+
+- [x] Full owner gate passed. The Mini installed the alert ownership fix and its scheduled update command succeeded with zero releases behind.
+- [ ] Cloud managed installer choice. The cloud package manager's candidate matched its installed version and the active executable has no update owner.
+
+- `2026-11-30T18:42:46Z` | Codex | Scheduled Git failures now return one owner receipt for Automations on the Mini. Existing cloud installer decision remains open.
+- `2026-12-01T08:26Z` | Codex | Fleet sweep preserved the scheduled failure receipt, owner test and dependency pin. The full owner gate passed on the Mini. The cloud Git installer choice remains open.
