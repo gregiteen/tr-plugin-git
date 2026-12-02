@@ -20,10 +20,13 @@ else if (args[0] === 'auth' && args[2] === 'scan') {
 else if (args[0] === 'repo' && args[1] === 'view') emit({ visibility: process.env.GIT_PLUGIN_TEST_VISIBILITY || 'PRIVATE' });
 else if (args[0] === 'brain') {
   if (process.env.GIT_PLUGIN_TEST_REGISTRY_FALLBACK) process.stdout.write('Legacy brain list');
+  else if (process.env.GIT_PLUGIN_TEST_BRAIN_LIST) emit(JSON.parse(process.env.GIT_PLUGIN_TEST_BRAIN_LIST));
   else emit({ projects: JSON.parse(process.env.GIT_PLUGIN_TEST_REPOS || '[]').map(path => ({ path })) });
 } else if (args[0] === 'mesh' && args[1] === 'nodes') emit({ nodes: JSON.parse(process.env.GIT_PLUGIN_TEST_NODES || '[]') });
 else if (args[0] === 'mesh' && args[1] === 'exec') {
   if (process.env.GIT_PLUGIN_TEST_MESH_LOG) fs.appendFileSync(process.env.GIT_PLUGIN_TEST_MESH_LOG, JSON.stringify(args) + '\n');
   const replies = JSON.parse(process.env.GIT_PLUGIN_TEST_MESH_REPLIES || '{}');
-  emit(replies[args[2]] || { exitCode: 1, stdout: '' });
+  const reply = replies[args[2]] || { exitCode: 1, stdout: '' };
+  emit(reply);
+  process.exitCode = reply.exitCode;
 } else { process.exitCode = 1; }

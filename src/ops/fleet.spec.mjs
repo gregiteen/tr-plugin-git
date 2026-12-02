@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
-import { inspectRepository, operations, registeredRepositories } from './fleet.mjs';
+import { registeredRepositories } from './_registry.mjs';
+import { inspectRepository, operations } from './fleet.mjs';
+import { operations as unmergedOperations } from './unmerged.mjs';
 
 describe('fleet and where', () => {
   let f;
@@ -11,11 +13,19 @@ describe('fleet and where', () => {
   afterEach(() => { f.cleanup(); vi.restoreAllMocks(); });
   const result = () => JSON.parse(console.log.mock.calls.at(-1)[0]);
   it('reads all registered repositories and supports the registry-file fallback', () => {
-    expect(registeredRepositories(f.ctx)).toEqual([f.cwd]);
+    expect(registeredRepositories(f.ctx)).toEqual({ directories: [f.cwd], errors: [] });
     f.env.GIT_PLUGIN_TEST_REGISTRY_FALLBACK = '1';
     f.env.GIT_PLUGIN_REGISTRY_FILE = path.join(f.cwd, 'registry.json');
-    writeFileSync(f.env.GIT_PLUGIN_REGISTRY_FILE, JSON.stringify([{ path: f.cwd }, { path: f.cwd }]));
-    expect(registeredRepositories(f.ctx)).toEqual([f.cwd]);
+    writeFileSync(f.env.GIT_PLUGIN_REGISTRY_FILE, JSON.stringify({ repositories: [
+      { kind: 'global', path: null },
+      { name: 'global', kind: 'project', projectPath: f.cwd },
+      f.cwd,
+      { name: 'broken-fallback', path: 7 },
+    ] }));
+    expect(registeredRepositories(f.ctx)).toEqual({
+      directories: [f.cwd],
+      errors: [expect.objectContaining({ row: 4, name: 'broken-fallback' })],
+    });
   });
   it('counts branches and worktrees that hold work outside the default branch', () => {
     expect(inspectRepository(f.cwd, f.ctx).unmerged).toBe(0);
@@ -82,8 +92,102 @@ describe('fleet and where', () => {
       expect(result().nodes[0].errors).toEqual([]);
     } finally { rmSync(plain, { recursive: true, force: true }); }
   });
-  it('rejects malformed registry paths instead of dropping them', () => {
+  it('scans a dirty, unpushed linked worktree from the current Core list', async () => {
+    const linked = path.join(f.cwd, 'linked');
+    f.g('init', '-q', '--bare', 'remote.git');
+    f.g('remote', 'add', 'origin', path.join(f.cwd, 'remote.git'));
+    f.g('push', '-qu', 'origin', 'main');
+    f.g('worktree', 'add', '-qb', 'feature', linked);
+    f.g('-C', linked, 'branch', '--set-upstream-to=origin/main');
+    writeFileSync(path.join(linked, 'feature.txt'), 'committed work');
+    f.g('-C', linked, 'add', 'feature.txt');
+    f.g('-C', linked, 'commit', '-qm', 'Feature work');
+    writeFileSync(path.join(linked, 'draft.txt'), 'dirty work');
+    f.env.GIT_PLUGIN_TEST_BRAIN_LIST = JSON.stringify([
+      { kind: 'global', name: 'global', path: null },
+      { kind: 'project', name: 'linked', path: linked },
+    ]);
+
+    expect(await operations.fleet.run([], f.ctx)).toBe(0);
+    expect(result()).toMatchObject({ ok: true, nodes: [{ repositories: [
+      { path: linked, dirty: true, unpushed: 1, unmerged: 2 },
+    ], errors: [] }] });
+
+    expect(await unmergedOperations.unmerged.run(['--registered'], f.ctx)).toBe(0);
+    expect(result()).toMatchObject({ ok: true, outstanding: 2, repositories: [{
+      path: linked,
+      branches: [{ branch: 'feature', commits: 1, pushed: false }],
+      worktrees: [{ path: linked, branch: 'feature', uncommitted: 1 }],
+    }] });
+  });
+  it.each(['fleet', 'where', 'unmerged'])('keeps valid rows and identifies each malformed entry in %s text and JSON', async command => {
+    const commit = f.g('rev-parse', 'HEAD').trim();
+    f.g('checkout', '-qb', 'left-behind');
+    f.commit('branch-file', 'work');
+    f.env.GIT_PLUGIN_TEST_BRAIN_LIST = JSON.stringify([
+      { kind: 'global', name: 'global', path: null },
+      { kind: 'project', name: 'broken-project', path: null },
+      { kind: 'project', path: f.cwd },
+      'relative/repo',
+      null,
+      { root: f.cwd },
+    ]);
+    const run = command === 'unmerged' ? unmergedOperations.unmerged.run : operations[command].run;
+    const args = { fleet: [], where: [commit, '--local'], unmerged: ['--registered'] }[command];
+    expect(await run(args, f.ctx)).toBe(1);
+    const report = result();
+    expect(report.ok).toBe(false);
+    const { repositories, errors } = command === 'unmerged'
+      ? { repositories: report.repositories, errors: report.registryErrors }
+      : report.nodes[0];
+    const validResult = {
+      fleet: { unmerged: 1 },
+      where: { checkouts: [f.cwd] },
+      unmerged: { outstanding: 1 },
+    }[command];
+    expect(repositories).toEqual([expect.objectContaining({ path: f.cwd, ...validResult })]);
+    expect(errors).toEqual([
+      expect.objectContaining({ row: 2, name: 'broken-project', error: expect.stringContaining('absolute') }),
+      expect.objectContaining({ row: 4, path: 'relative/repo', error: expect.stringContaining('absolute') }),
+      expect.objectContaining({ row: 5, error: expect.stringContaining('absolute') }),
+    ]);
+
+    expect(await run(args, { ...f.ctx, json: false })).toBe(1);
+    const output = console.log.mock.calls.at(-1)[0];
+    for (const value of [f.cwd, 'broken-project', 'relative/repo', 'row 5', 'absolute']) expect(output).toContain(value);
+  });
+  it('retains a peer partial report through the Mesh exit 1 envelope', async () => {
+    const report = {
+      node: 'fixture-partial',
+      repositories: [{ path: '/fixture/valid', dirty: true }],
+      errors: [{ row: 2, name: 'broken-peer-project', error: 'Project registry row 2 ("broken-peer-project") has an invalid repository path; expected an absolute path' }],
+    };
+    f.env.GIT_PLUGIN_TEST_NODES = JSON.stringify([
+      { hostname: report.node }, { hostname: 'fixture-failed' }, { hostname: 'fixture-malformed' },
+    ]);
+    f.env.GIT_PLUGIN_TEST_MESH_REPLIES = JSON.stringify({
+      [report.node]: { exitCode: 1, success: false, stdout: JSON.stringify({ ok: false, nodes: [report] }) },
+      'fixture-failed': { exitCode: 1, success: false, stdout: JSON.stringify({ ok: false, error: 'Registry unavailable' }) },
+      'fixture-malformed': { exitCode: 1, success: false, stdout: JSON.stringify({ ok: false, nodes: [{ node: 'fixture-malformed', repositories: [null], errors: [{}] }] }) },
+    });
+    expect(await operations.fleet.run(['--all-nodes'], f.ctx)).toBe(1);
+    expect(result()).toMatchObject({ ok: false, nodes: [
+      expect.any(Object), report,
+      ...['fixture-failed', 'fixture-malformed'].map(node => ({
+        node, repositories: [], errors: [{ error: 'Node is unavailable or returned no valid report' }],
+      })),
+    ] });
+    expect(await operations.fleet.run(['--all-nodes'], { ...f.ctx, json: false })).toBe(1);
+    const output = console.log.mock.calls.at(-1)[0];
+    for (const value of ['/fixture/valid', 'broken-peer-project', 'Node is unavailable or returned no valid report']) expect(output).toContain(value);
+  });
+  it('diagnoses an entirely malformed live list without falling back to the file', () => {
     f.env.GIT_PLUGIN_TEST_REPOS = JSON.stringify(['relative/repository']);
-    expect(() => registeredRepositories(f.ctx)).toThrow('invalid repository path');
+    f.env.GIT_PLUGIN_REGISTRY_FILE = path.join(f.cwd, 'registry.json');
+    writeFileSync(f.env.GIT_PLUGIN_REGISTRY_FILE, JSON.stringify([f.cwd]));
+    expect(registeredRepositories(f.ctx)).toEqual({
+      directories: [],
+      errors: [expect.objectContaining({ row: 1, path: 'relative/repository' })],
+    });
   });
 });

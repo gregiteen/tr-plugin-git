@@ -158,3 +158,9 @@ The Mac mini baseline passed 146 tests across 19 files.
 ## Exported Decision defaults and safe failure follow-up
 
 On the released Git plugin, a real temporary merge conflict with `DECISION_TIMEOUT=invalid` produced only `Total Recall decision failed`. Decision itself exited 2 with `Invalid decision timeout` and no error code. Git currently translates a fixed set of owner codes and suppresses raw output. The missing-profile behavior and live conflict preview already work.
+
+## GIT-FLEET-01 — Registered repository scans (2026-12-02 UTC)
+
+On the Mac mini, `total-recall brain list --json` returned 76 project rows with absolute paths and one global row with `path: null`. Installed Git 2.3.8 returned exit 1 and only `Project registry contains an invalid repository path` for both `fleet --json` and `unmerged --registered --json`. The shared reader rejects the whole list as soon as one path fails validation. This hides repository state even when Core returns a valid list.
+
+The Mesh `exec --json` CLI prints an envelope with the remote command's `exitCode` and `stdout`, then sets its own exit status to that same code. Git rejects a partial report at both boundaries. Fix discovery and report decoding in the Git owner. Verify with Core's live list and real Git worktrees. The Git worktree porcelain format and Node's absolute-path API define the local interfaces. [Git worktree](https://git-scm.com/docs/git-worktree.html#_porcelain_format) · [Node.js path API](https://nodejs.org/api/path.html#pathisabsolutepath)

@@ -1,38 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
+import { registeredPathState, registeredRepositories } from './_registry.mjs';
 import { failure, gitText, output, trJson } from './_support.mjs';
 import { inspectUnmerged } from './unmerged.mjs';
 
 const STALE_MS = 30 * 24 * 60 * 60 * 1000;
-
-export function registeredRepositories(ctx) {
-  let data;
-  try { data = trJson(ctx, ['brain', 'list', '--json']); } catch { /* Older brain list has no JSON mode. */ }
-  const normalize = value => {
-    const rows = Array.isArray(value) ? value : value?.projects || value?.brains || value?.repositories;
-    if (!Array.isArray(rows)) return null;
-    const paths = rows.map(row => typeof row === 'string' ? row : row?.path || row?.root || row?.projectPath);
-    if (paths.some(p => typeof p !== 'string' || !path.isAbsolute(p))) throw new Error('Project registry contains an invalid repository path');
-    return [...new Set(paths)];
-  };
-  const rows = normalize(data);
-  if (rows) return rows;
-  const file = ctx.env?.GIT_PLUGIN_REGISTRY_FILE || path.join(ctx.env?.TR_GLOBAL_BRAIN || ctx.env?.TR_SECRETS_BRAIN || path.join(os.homedir(), '.agent', 'skills', 'total-recall'), 'config', 'project-registry.json');
-  const fallback = normalize(JSON.parse(readFileSync(file, 'utf8')));
-  if (!fallback) throw new Error('Project registry has no repository list');
-  return fallback;
-}
-
-/**
- * A registered brain need not be a git repository (personal workspace brains,
- * plain folders); that is not a failure. A registered path that is gone is.
- */
-export function registeredPathState(directory, ctx) {
-  if (!existsSync(directory)) return 'missing';
-  const inside = ctx.git(['-C', directory, 'rev-parse', '--is-inside-work-tree']);
-  return inside.status === 0 && String(inside.stdout).trim() === 'true' ? 'repository' : 'not-a-repository';
-}
 
 export function inspectRepository(directory, ctx, now = Date.now()) {
   const local = { ...ctx, git: (args, options) => ctx.git(['-C', directory, ...args], options) };
@@ -101,9 +73,9 @@ function containingCheckouts(directory, commit, ctx) {
 }
 
 function localReport(ctx, commit) {
-  const errors = [];
+  const { directories, errors } = registeredRepositories(ctx);
   const repositories = [];
-  for (const directory of registeredRepositories(ctx)) {
+  for (const directory of directories) {
     try {
       if (commit) {
         const contains = ctx.git(['-C', directory, 'cat-file', '-e', `${commit}^{commit}`]);
@@ -122,6 +94,13 @@ function localReport(ctx, commit) {
   return { node: os.hostname(), repositories, errors, observedAt: new Date().toISOString(), syncSource: 'local refs; no fetch' };
 }
 
+function validNodeReport(node, commit) {
+  return typeof node?.node === 'string' && node.node.length > 0 &&
+    Array.isArray(node.repositories) && node.repositories.every(repo =>
+      typeof repo?.path === 'string' && (!commit || (Array.isArray(repo.checkouts) && Array.isArray(repo.refs)))) &&
+    Array.isArray(node.errors) && node.errors.every(entry => typeof entry?.error === 'string');
+}
+
 function remoteReports(ctx, commit) {
   const inventory = trJson(ctx, ['mesh', 'nodes', '--json']);
   const rows = Array.isArray(inventory) ? inventory : inventory.nodes;
@@ -138,10 +117,14 @@ function remoteReports(ctx, commit) {
       const quote = word => `'${word.replaceAll("'", "'\\''")}'`;
       const namespace = 'git';
       const command = ['total-recall', namespace, commit ? 'where' : 'fleet', ...(commit ? [commit, '--local'] : []), '--json'].map(quote).join(' ');
-      const response = trJson(ctx, ['mesh', 'exec', name, command, '--json']);
-      if (response.exitCode !== 0 || typeof response.stdout !== 'string') throw new Error('Remote command failed');
+      // Mesh prints its JSON envelope and exits with the remote command's status.
+      const response = trJson(ctx, ['mesh', 'exec', name, command, '--json'], [0, 1]);
+      if (typeof response?.stdout !== 'string') throw new Error('Remote command failed');
       const parsed = JSON.parse(response.stdout);
-      if (!Array.isArray(parsed.nodes) || typeof parsed.ok !== 'boolean') throw new Error('Remote report is invalid');
+      if (typeof parsed?.ok !== 'boolean' || response.exitCode !== (parsed.ok ? 0 : 1) ||
+          !Array.isArray(parsed.nodes) || !parsed.nodes.length ||
+          !parsed.nodes.every(node => validNodeReport(node, commit)) ||
+          parsed.ok !== parsed.nodes.every(node => !node.errors.length)) throw new Error('Remote report is invalid');
       reports.push(...parsed.nodes);
     } catch { reports.push({ node: name, repositories: [], errors: [{ error: 'Node is unavailable or returned no valid report' }] }); }
   }
@@ -162,7 +145,7 @@ async function run(args, ctx, where = false) {
     const lines = nodes.flatMap(node => [node.node, ...node.repositories.map(repo => repo.notRepository ? `  ${repo.path}: not a git repository` : where
       ? `  ${repo.path}: ${repo.checkouts.length} checkouts; ${repo.refs.length} refs`
       : `  ${repo.path}: dirty=${repo.dirty ?? 'unknown'} unpushed=${repo.unpushed ?? 'unknown'} behind=${repo.behind ?? 'unknown'} diverged=${repo.diverged ?? 'unknown'} stale-stashes=${repo.staleStashes?.length ?? 'unknown'} abandoned-worktrees=${repo.abandonedWorktrees?.length ?? 'unknown'} unmerged=${repo.unmerged ?? 'unknown'}`),
-    ...(node.errors || []).map(e => `  unavailable: ${e.path || node.node}`)]);
+    ...(node.errors || []).map(e => e.row ? `  ${e.error}` : `  unavailable: ${e.path || node.node} (${e.error})`)]);
     output(ctx, result, lines.join('\n'));
     return ok ? 0 : 1;
   } catch (error) { return failure(ctx, error); }

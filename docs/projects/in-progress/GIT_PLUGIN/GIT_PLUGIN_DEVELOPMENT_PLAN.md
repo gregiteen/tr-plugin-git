@@ -47,3 +47,10 @@ Guard the direct alert on the CLI invocation type and test both manual and sched
 ## Exported Decision defaults and safe failure follow-up
 
 Add Decision’s newly coded run failures to the resolve mapping. Use a real-conflict unit fixture with recognized codes, secret-shaped child payloads, and unknown codes. Run the full Git gate and prove invalid-timeout and live preview behavior with both shared installs.
+
+## GIT-FLEET-01 — Registered repository scans
+
+1. Reproduce the installed failure against the Mac mini's live Core list.
+2. Run failing regressions for the global row plus a real linked worktree, mixed malformed rows, and Mesh exit 1 with structured partial results.
+3. Update the shared reader and command output. Validate Mesh replies without discarding peer partial results. Synchronize the owner runtime versions and Git skill.
+4. Run the regressions, whole owner suite and configured full gate in the isolated checkout. Run the candidate against the live registry and verify the registry and linked main dependency edits. Metaharness records the commit.

@@ -66,3 +66,10 @@ The scheduler owns scheduled upgrade failures. Keep the existing manual update d
 ## Exported Decision defaults and safe failure follow-up
 
 GIT-DEFAULT-4. Preserve every safe code emitted by Decision's `run` command as an actionable fixed-text reason, including invalid timeouts. Suppress raw error text, stdout and stderr from failed child calls.
+
+## GIT-FLEET-01 — Registered repository scans
+
+- Scan every unique valid absolute repository path. The global brain is valid registry data and has no repository to scan.
+- Keep supported legacy JSON shapes and the registry-file fallback. Report each malformed row with its name or supplied path when available and its one-based row number.
+- Return valid repository results alongside errors in text and JSON for `fleet`, `where`, and `unmerged --registered`. Partial scans exit 1. Preserve existing results for valid repositories, missing folders and folders outside Git.
+- Keep reports from peers that return valid partial Git results through Mesh. Report failed commands and malformed replies as unavailable.

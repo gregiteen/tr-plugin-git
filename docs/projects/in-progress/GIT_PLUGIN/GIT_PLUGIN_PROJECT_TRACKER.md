@@ -151,6 +151,13 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - [x] GIT-DEFAULT-3. Verify gates, live conflict preview and release installation.
 - [x] GIT-DEFAULT-4. Verify every recognized Decision run reason is mapped and prove installed timeout reporting.
 
+## GIT-FLEET-01 — Registered repository scans
+
+- [x] Verify the live Core shape, installed failure, and Mesh exec exit contract.
+- [x] Reproduce with focused regressions before the implementation.
+- [x] Fix the shared reader and local and remote partial reports. Update version metadata and skill.
+- [x] Verify the candidate with the live registry, whole owner suite and configured full gate.
+
 ### Action Log
 
 - `2026-12-01T08:37Z` | Codex | Audited Decision integration | Confirmed the missing-model exit 2 is discarded by Git’s generic child error. The existing resolve command supplies no model. | `src/ops/resolve.mjs`, `src/lib/context.mjs`, `total-recall decision test --json`
@@ -164,3 +171,9 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - `2026-12-01T20:40Z` | Codex | Verified shared Git 2.3.8 | The release tag and installed source resolve to `b86385f`. The real scheduled command under the system-first PATH selected Homebrew Git 2.56.1 and returned exit 0 with zero versions behind. Automations still shows the earlier daily slot. | `total-recall git cli update --scheduled`, `automations list --local`
 
 - 2026-12-01T20:55:41Z — Codex verified the scheduled-maintenance refresh to SSSS 0.14.8 in the manifest, lockfile and installed engine. All configured gate commands passed. This dependency-only commit keeps the current plugin version.
+
+- `2026-12-02T03:41Z` | Codex, Mac mini | GIT-FLEET-01 audit and plan | Confirmed 76 absolute project paths and one global row. Installed fleet and registered unmerged both exited 1 with the same registry error. Read the Mesh owner CLI and confirmed its JSON envelope and process exit both carry the remote exit code. Read the five project documents, owner Git skill and cached Codex manual. | `total-recall brain list --json`, `total-recall git fleet --json`, `total-recall git unmerged --registered --json`, Mesh `src/cli/mesh.mjs`, owner base `983d18dd`
+- `2026-12-02T03:43Z` | Codex, Mac mini | Regressions before implementation | Exit 1. All five new cases failed as expected. The other 18 focused cases passed. Failures covered the current Core shape, missing partial rows in all three commands, and a dropped peer report. | `npm test -- src/ops/fleet.spec.mjs src/ops/unmerged.spec.mjs`
+- `2026-12-02T03:45Z` | Codex, Mac mini | Shared registry parsing, local and Mesh partial output, version 2.3.9 and Git skill | All 23 focused tests passed. Plugin check passed. The Mesh fixture models the exit 1 JSON envelope from the Mesh owner and retains the peer's valid rows and named error. | `src/ops/_registry.mjs`, `src/ops/fleet.mjs`, `src/ops/unmerged.mjs`, `total-recall code-quality plugin-check --json`
+- `2026-12-02T03:46Z` | Codex, Mac mini | Live Core registry readback from the isolated CLI | Fleet and registered unmerged returned 76 project rows and zero registry errors. Both exited 1 for an unrelated Domains worktree inspection error. Fleet reported `worktree-inspection, unmerged` and unmerged reported `Git status failed`. Local where exited 0 and found the owner commit. The brain identity list and linked main dependency file hashes matched before and after. | `fleet --json`, `unmerged --registered --json`, `where 983d18dd --local --json`
+- `2026-12-02T03:46:31Z` | Codex, Mac mini | Owner suite, full gate and handoff | `npm test` passed all 156 tests in 19 files. The full gate ran its one configured check in the isolated checkout and reported exit 0, no skips and zero findings. Metaharness owns the commit. | Gate run `f96d5049-78c6-4d8c-8d88-366e2af2ead7`, job `mx5kuq3w-9239ae0c`

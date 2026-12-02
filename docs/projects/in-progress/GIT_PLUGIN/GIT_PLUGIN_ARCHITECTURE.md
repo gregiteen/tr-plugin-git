@@ -61,3 +61,9 @@ Keep the existing model-free Decision request. At the Git consumer boundary, int
 ## Exported Decision defaults and safe failure follow-up
 
 Keep the existing Git allowlist and synchronize it with the Decision `run` failure catalog. The child controls only the reason code. Git substitutes its own fixed text, and unknown codes and malformed results retain the generic failure path.
+
+## GIT-FLEET-01 — Registry reader and Mesh reports
+
+The shared reader skips rows with `kind: global` and returns unique paths plus row diagnostics from either supported source. A usable list remains authoritative even if it includes malformed rows. Fleet and where include diagnostics in each node's existing `errors` array. Registered unmerged includes `registryErrors` when malformed rows occur. Both surfaces derive failure status from repository and registry errors.
+
+Git reads the Mesh exec envelope when its process exits 0 or 1. It checks the embedded Git report shape and agreement between its Git status and the enveloped exit code. A well-formed partial report contributes peer repository rows and error details to the aggregate.
