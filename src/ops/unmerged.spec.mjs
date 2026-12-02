@@ -1,9 +1,19 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readStartupCheckOutput } from 'total-recall-brain/src/core/plugin-contracts/startup-check.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
 import { defaultBranch, inspectUnmerged, operations, summarize } from './unmerged.mjs';
+
+const require = createRequire(import.meta.url);
+const runner = require.resolve('total-recall-brain/src/core/plugin-runner-child.mjs');
+const manifestUrl = new URL('../../plugin.json', import.meta.url);
+const manifest = JSON.parse(readFileSync(manifestUrl, 'utf8'));
+const handler = fileURLToPath(new URL(manifest.cli.handler, manifestUrl));
 
 describe('unmerged', () => {
   let f;
@@ -17,6 +27,71 @@ describe('unmerged', () => {
   const branchWithCommit = (name, file = name.replace(/\W/g, '-'), body = 'work\n') => {
     f.g('checkout', '-qb', name); const tip = f.commit(file, body); f.g('checkout', '-q', 'main'); return tip;
   };
+  const startup = (cwd, env = {}) => {
+    const { command, args, timeout_ms: timeout } = manifest.startup_check;
+    const child = spawnSync(process.execPath, [runner, handler, manifest.cli.command, command, ...args], {
+      cwd, env: { ...f.env, TR_PLUGIN_COMMAND_MODE: 'cli', ...env }, encoding: 'utf8', timeout,
+    });
+    expect(child.error).toBeUndefined();
+    return child;
+  };
+  const expectStartupFailure = (child, diagnostic) => {
+    expect(child.status).toBe(1);
+    expect(JSON.parse(child.stdout)).toMatchObject({ ok: false, outstanding: 0, error: expect.stringMatching(diagnostic) });
+    expect(readStartupCheckOutput(child.stdout)).toMatchObject({
+      status: 'unavailable', outstanding: 0, summary: expect.stringMatching(diagnostic), reason: 'the check reported a failure',
+    });
+  };
+
+  it('returns neutral startup output in a plain directory', () => {
+    const plain = mkdtempSync(path.join(os.tmpdir(), 'git-startup-plain-'));
+    try {
+      const child = startup(plain);
+      expect(child.status).toBe(0);
+      expect(child.stderr).toBe('');
+      expect(JSON.parse(child.stdout)).toMatchObject({
+        ok: true, outstanding: 0, summary: expect.stringMatching(/skipped.*outside a Git worktree/i), repositories: [],
+      });
+      expect(readStartupCheckOutput(child.stdout)).toMatchObject({ status: 'ok', outstanding: 0 });
+    } finally { rmSync(plain, { recursive: true, force: true }); }
+  });
+
+  it('reports unmerged work through the startup CLI from a repository subdirectory', () => {
+    branchWithCommit('startup-feature');
+    const cwd = path.join(f.cwd, 'subdirectory');
+    mkdirSync(cwd);
+    const child = startup(cwd);
+    expect(child.status).toBe(0);
+    expect(readStartupCheckOutput(child.stdout)).toMatchObject({
+      status: 'attention', outstanding: 1, summary: expect.stringContaining('branch startup-feature'),
+    });
+    expect(JSON.parse(child.stdout).repositories[0]).toMatchObject({ path: f.cwd, defaultBranch: 'main' });
+  });
+
+  it('preserves a real Git diagnostic for a broken gitfile', () => {
+    const cwd = path.join(f.cwd, 'broken-worktree');
+    mkdirSync(cwd);
+    writeFileSync(path.join(cwd, '.git'), 'gitdir: missing-git-dir\n');
+    expectStartupFailure(startup(cwd), /not a git repository|gitfile.*valid repository/i);
+  });
+
+  it('rejects a corrupt .git directory that Git discovery can skip', () => {
+    const cwd = path.join(f.cwd, 'subdirectory');
+    mkdirSync(cwd);
+    f.write('.git/HEAD', 'corrupt HEAD\n');
+    expectStartupFailure(startup(cwd), /metadata.*\.git/i);
+  });
+
+  it.skipIf(process.getuid?.() === 0)('rejects inaccessible Git metadata', () => {
+    const gitDir = path.join(f.cwd, '.git');
+    chmodSync(gitDir, 0o000);
+    try { expectStartupFailure(startup(f.cwd), /metadata.*\.git|permission denied/i); }
+    finally { chmodSync(gitDir, 0o700); }
+  });
+
+  it('treats an invalid explicit GIT_DIR as a startup error', () => {
+    expectStartupFailure(startup(f.cwd, { GIT_DIR: 'missing-git-dir' }), /missing-git-dir/);
+  });
 
   it('reports nothing for a repository whose work is all on the default branch', async () => {
     f.write('in-progress-on-main', 'edit');
@@ -97,6 +172,16 @@ describe('unmerged', () => {
     expect(text.length).toBeLessThan(600);
     expect(text).toMatch(/and \d+ more repositories/);
     expect(text.endsWith('Details: total-recall git unmerged --registered.')).toBe(true);
+  });
+
+  it('shows the first repository and its counts when its description exceeds the summary budget', () => {
+    const branches = Array.from({ length: 10 }, (_, i) => ({ branch: `long-${i}-${'branch'.repeat(15)}`, commits: 1, pushed: false }));
+    const repo = { path: '/repos/large-plugin', outstanding: 10, branches, worktrees: [] };
+    const text = summarize([repo], '/home/none');
+    expect(text.length).toBeLessThanOrEqual(480);
+    expect(text).toContain('/repos/large-plugin: 10 branches');
+    expect(text).not.toContain('more repositor');
+    expect(text.endsWith('Details: total-recall git unmerged.')).toBe(true);
   });
 
   it('rejects unknown options', async () => {

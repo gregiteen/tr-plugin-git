@@ -158,7 +158,13 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - [x] Fix the shared reader and local and remote partial reports. Update version metadata and skill.
 - [x] Verify the candidate with the live registry, whole owner suite and configured full gate.
 
-### Action Log
+## STARTUP-READINESS-01 — Local unmerged startup result
+
+- [x] Read the five owner files and record the finding, requirements, architecture and plan.
+- [/] Add real CLI regressions, fix local discovery and summary rendering, and synchronize Git 2.3.10 metadata and skill.
+- [ ] Run focused and full Git tests on the Mac mini and record the actual results.
+
+## Action Log
 
 - `2026-12-01T08:37Z` | Codex | Audited Decision integration | Confirmed the missing-model exit 2 is discarded by Git’s generic child error. The existing resolve command supplies no model. | `src/ops/resolve.mjs`, `src/lib/context.mjs`, `total-recall decision test --json`
 - `2026-12-01T08:44Z` | Codex | Implemented and verified the Decision failure contract | Git maps recognized owner reason codes to safe text, ignores arbitrary output, and accepts valid exit-4 abstentions as manual proposals. The Mac mini full gate passed 148/148 tests across 19 files, and plugin-check passed. | `src/ops/resolve.spec.mjs`, `total-recall code-quality run --tier full`
@@ -177,3 +183,5 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - `2026-12-02T03:45Z` | Codex, Mac mini | Shared registry parsing, local and Mesh partial output, version 2.3.9 and Git skill | All 23 focused tests passed. Plugin check passed. The Mesh fixture models the exit 1 JSON envelope from the Mesh owner and retains the peer's valid rows and named error. | `src/ops/_registry.mjs`, `src/ops/fleet.mjs`, `src/ops/unmerged.mjs`, `total-recall code-quality plugin-check --json`
 - `2026-12-02T03:46Z` | Codex, Mac mini | Live Core registry readback from the isolated CLI | Fleet and registered unmerged returned 76 project rows and zero registry errors. Both exited 1 for an unrelated Domains worktree inspection error. Fleet reported `worktree-inspection, unmerged` and unmerged reported `Git status failed`. Local where exited 0 and found the owner commit. The brain identity list and linked main dependency file hashes matched before and after. | `fleet --json`, `unmerged --registered --json`, `where 983d18dd --local --json`
 - `2026-12-02T03:46:31Z` | Codex, Mac mini | Owner suite, full gate and handoff | `npm test` passed all 156 tests in 19 files. The full gate ran its one configured check in the isolated checkout and reported exit 0, no skips and zero findings. Metaharness owns the commit. | Gate run `f96d5049-78c6-4d8c-8d88-366e2af2ead7`, job `mx5kuq3w-9239ae0c`
+- `2026-12-02T12:00:26Z` | Codex, Mac mini | STARTUP-READINESS-01 audit and plan | Read the active five files, Git skill, cached Codex worktree reference, Git documentation, Core runner and startup contract. The initial shell check used the parent path for the runner and could not load it. With the checkout's absolute runner and handler paths, the plain-directory invocation reproduced exit 1 and the incomplete JSON. The unchanged focused baseline passed 8 tests in 1 file, exit 0. Recorded discovery, summary and test steps in the owner project before source edits. | `plugin.json`, `src/ops/unmerged.mjs`, `plugin-runner-child.mjs`, `npm test -- src/ops/unmerged.spec.mjs`, base `03bb267`
+- `2026-12-02T12:02:10Z` | Codex, Mac mini | Run CLI and summary regressions before implementing the fix | 9 passed and 6 failed, exit 1. The real repository already produced a usable report. The six failures reproduced the ordinary no-repository exit, four malformed error responses and the oversized first repository summary. | `npm test -- src/ops/unmerged.spec.mjs`

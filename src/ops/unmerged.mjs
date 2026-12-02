@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { failure, gitText, output } from './_support.mjs';
+import { gitText, output } from './_support.mjs';
 import { registeredPathState, registeredRepositories } from './_registry.mjs';
 
 /**
@@ -25,6 +25,32 @@ const SUMMARY_LIMIT = 480;
 
 function localCtx(ctx, directory) {
   return { ...ctx, git: (args, options) => ctx.git(['-C', directory, ...args], options) };
+}
+
+function localWorktree(ctx) {
+  const top = ctx.git(['rev-parse', '--path-format=absolute', '--show-toplevel'], { env: { ...ctx.env, LC_ALL: 'C' } });
+  if (top.error) throw new Error(`Git worktree discovery could not run: ${top.error.message}`);
+  if (top.status === 0) return top.stdout.replace(/\r?\n$/, '');
+
+  const diagnostic = top.stderr.trim();
+  const missing = diagnostic === 'fatal: not a git repository (or any of the parent directories): .git';
+  const boundary = /^fatal: not a git repository \(or any parent up to mount point ([^\n]+)\)\r?\nStopping at filesystem boundary \(GIT_DISCOVERY_ACROSS_FILESYSTEM not set\)\.$/.exec(diagnostic);
+  if (top.status !== 128 || ctx.env?.GIT_DIR !== undefined || (!missing && !boundary)) {
+    throw new Error(`Git worktree discovery failed: ${diagnostic || top.signal || `exit ${top.status}`}`);
+  }
+
+  // Git can skip broken or unreadable metadata and report the same error as a plain directory.
+  let directory = realpathSync(ctx.cwd);
+  while (directory !== boundary?.[1]) {
+    const marker = path.join(directory, '.git');
+    if (lstatSync(marker, { throwIfNoEntry: false })) {
+      throw new Error(`Git could not read repository metadata at ${marker}. Check its permissions and integrity.`);
+    }
+    const parent = path.dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  return null;
 }
 
 const refExists = (local, ref) => local.git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).status === 0;
@@ -62,12 +88,19 @@ function parseWorktrees(text) {
 /** Inspect one repository. Never fetches: remote refs are as of the last fetch. */
 export function inspectUnmerged(directory, ctx) {
   const local = localCtx(ctx, directory);
-  const report = { path: directory, defaultBranch: null, outstanding: 0, branches: [], kept: [], worktrees: [], prunable: [] };
+  const report = emptyReport(directory);
   const state = registeredPathState(directory, ctx);
   if (state === 'missing') return { ...report, error: 'Registered path does not exist' };
   if (state === 'not-a-repository') return { ...report, notRepository: true };
-  const root = gitText(local, ['rev-parse', '--path-format=absolute', '--show-toplevel']).trim();
-  report.path = root;
+  report.path = gitText(local, ['rev-parse', '--path-format=absolute', '--show-toplevel']).trim();
+  return inspectWorktree(report, local, ctx);
+}
+
+function emptyReport(directory) {
+  return { path: directory, defaultBranch: null, outstanding: 0, branches: [], kept: [], worktrees: [], prunable: [] };
+}
+
+function inspectWorktree(report, local, ctx) {
   const base = defaultBranch(local);
   if (!base) return { ...report, error: 'No default branch (no origin/HEAD, main, master or init.defaultBranch)' };
   report.defaultBranch = base.name;
@@ -107,32 +140,56 @@ export function inspectUnmerged(directory, ctx) {
   return report;
 }
 
-function describeRepo(repo, home) {
-  const rel = p => (home && p.startsWith(`${home}${path.sep}`) ? `~${p.slice(home.length)}` : p);
-  const parts = [
-    ...repo.branches.map(b => `branch ${b.branch} (+${b.commits}${b.pushed ? '' : ', not pushed'})`),
-    ...repo.worktrees.map(w => `worktree ${rel(w.path)} (${[w.uncommitted ? `${w.uncommitted} uncommitted` : '', w.orphanCommits ? `${w.orphanCommits} commits on no branch` : ''].filter(Boolean).join(', ')})`),
-  ];
-  return `${rel(repo.path)}: ${parts.join('; ')}`;
+function displayPath(directory, home) {
+  const relative = home && directory.startsWith(`${home}${path.sep}`) ? `~${directory.slice(home.length)}` : directory;
+  return relative.replace(/[\r\n]/g, ' ');
 }
 
-export function summarize(repositories, home = process.env.HOME) {
+function describeRepo(repo, home) {
+  const parts = [
+    ...repo.branches.map(b => `branch ${b.branch} (+${b.commits}${b.pushed ? '' : ', not pushed'})`),
+    ...repo.worktrees.map(w => `worktree ${displayPath(w.path, home)} (${[w.uncommitted ? `${w.uncommitted} uncommitted` : '', w.orphanCommits ? `${w.orphanCommits} commits on no branch` : ''].filter(Boolean).join(', ')})`),
+  ];
+  return `${displayPath(repo.path, home)}: ${parts.join('; ')}`;
+}
+
+function compactRepo(repo, home, budget) {
+  const branches = repo.branches.length;
+  const worktrees = repo.worktrees.length;
+  const counts = [branches ? `${branches} branch${branches === 1 ? '' : 'es'}` : '',
+    worktrees ? `${worktrees} worktree${worktrees === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+  const label = displayPath(repo.path, home);
+  const available = budget - counts.length - 2;
+  return `${label.length <= available ? label : `…${label.slice(1 - available)}`}: ${counts}`;
+}
+
+function failureSummary(error) {
+  const line = error.split(/\r?\n/, 1)[0];
+  return line.length > SUMMARY_LIMIT ? `${line.slice(0, SUMMARY_LIMIT - 1)}…` : line;
+}
+
+export function summarize(repositories, home = process.env.HOME, registryNote = '') {
   const outstanding = repositories.reduce((n, repo) => n + repo.outstanding, 0);
   const failed = repositories.filter(repo => repo.error);
   if (!outstanding) {
     const count = repositories.filter(repo => !repo.notRepository).length;
     const scope = repositories.length === 1 ? 'in this repository' : `in ${count} repositories`;
-    return `No branch or worktree holds work outside the default branch ${scope}${failed.length ? `; ${failed.length} could not be read` : ''}.`;
+    return `No branch or worktree holds work outside the default branch ${scope}${failed.length ? `; ${failed.length} could not be read` : ''}.${registryNote}`;
   }
-  const head = `${outstanding} branch${outstanding === 1 ? '' : 'es'} or worktree${outstanding === 1 ? '' : 's'} hold work not in the default branch: `;
-  let text = head;
+  const failures = failed.length ? `. ${failed.length} repositor${failed.length === 1 ? 'y' : 'ies'} could not be read` : '';
+  const tail = `${failures}. Details: total-recall git unmerged${repositories.length > 1 ? ' --registered' : ''}.${registryNote}`;
+  const more = count => count ? ` | and ${count} more repositor${count === 1 ? 'y' : 'ies'}` : '';
+  let text = `${outstanding} branch${outstanding === 1 ? '' : 'es'} or worktree${outstanding === 1 ? '' : 's'} hold work not in the default branch: `;
   const withWork = repositories.filter(repo => repo.outstanding);
-  for (let i = 0; i < withWork.length; i++) {
-    const next = `${i ? ' | ' : ''}${describeRepo(withWork[i], home)}`;
-    if (text.length + next.length > SUMMARY_LIMIT) { text += ` | and ${withWork.length - i} more repositor${withWork.length - i === 1 ? 'y' : 'ies'}`; break; }
-    text += next;
+  for (const [i, repo] of withWork.entries()) {
+    const next = `${i ? ' | ' : ''}${describeRepo(repo, home)}`;
+    const omittedAfter = more(withWork.length - i - 1);
+    const budget = SUMMARY_LIMIT - text.length - tail.length - omittedAfter.length;
+    if (next.length <= budget) { text += next; continue; }
+    text += i === 0 ? `${compactRepo(repo, home, budget)}${omittedAfter}` : more(withWork.length - i);
+    break;
   }
-  return `${text}${failed.length ? `. ${failed.length} repositor${failed.length === 1 ? 'y' : 'ies'} could not be read` : ''}. Details: total-recall git unmerged${repositories.length > 1 ? ' --registered' : ''}.`;
+  return text + tail;
 }
 
 function textReport(repositories, summary) {
@@ -154,25 +211,38 @@ async function run(args, ctx) {
   try {
     const unknown = args.filter(a => a !== '--registered');
     if (unknown.length) throw new Error('Use unmerged [--registered] [--json]');
+    const registered = args.includes('--registered');
     let directories, registryErrors = [];
-    if (args.includes('--registered')) ({ directories, errors: registryErrors } = registeredRepositories(ctx));
+    if (registered) ({ directories, errors: registryErrors } = registeredRepositories(ctx));
     else {
-      const top = ctx.git(['rev-parse', '--path-format=absolute', '--show-toplevel']);
-      if (top.status !== 0) throw new Error('Not inside a git repository; use --registered for every registered repository');
-      directories = [top.stdout.trim()];
+      const directory = localWorktree(ctx);
+      if (directory === null) {
+        const summary = 'Skipped unmerged work check outside a Git worktree. Use --registered to scan registered repositories.';
+        output(ctx, { ok: true, outstanding: 0, summary, repositories: [] }, summary);
+        return 0;
+      }
+      directories = [directory];
     }
     const repositories = directories.map(directory => {
-      try { return inspectUnmerged(directory, ctx); }
+      try {
+        return registered ? inspectUnmerged(directory, ctx) : inspectWorktree(emptyReport(directory), localCtx(ctx, directory), ctx);
+      }
       catch (error) { return { path: directory, error: error.message, outstanding: 0, branches: [], kept: [], worktrees: [], prunable: [] }; }
     });
     const ok = !registryErrors.length && repositories.every(repo => !repo.error);
     const outstanding = repositories.reduce((n, repo) => n + repo.outstanding, 0);
-    const summary = summarize(repositories) + (registryErrors.length
-      ? ` ${registryErrors.length} malformed project registry ${registryErrors.length === 1 ? 'row' : 'rows'} skipped.` : '');
-    output(ctx, { ok, outstanding, summary, repositories, ...(registryErrors.length ? { registryErrors } : {}) },
-      [...registryErrors.map(entry => entry.error), textReport(repositories, summary)].join('\n'));
+    const error = registered ? undefined : repositories[0].error;
+    const registryNote = registryErrors.length
+      ? ` ${registryErrors.length} malformed project registry ${registryErrors.length === 1 ? 'row' : 'rows'} skipped.` : '';
+    const summary = error ? failureSummary(error) : summarize(repositories, ctx.env?.HOME, registryNote);
+    output(ctx, { ok, outstanding, summary, repositories, ...(error ? { error } : {}), ...(registryErrors.length ? { registryErrors } : {}) },
+      error ? `${repositories[0].path}: ${error}` : [...registryErrors.map(entry => entry.error), textReport(repositories, summary)].join('\n'));
     return ok ? 0 : 1;
-  } catch (error) { return failure(ctx, error); }
+  } catch ({ message: error }) {
+    if (ctx.json) output(ctx, { ok: false, outstanding: 0, summary: failureSummary(error), error });
+    else console.error(error);
+    return 1;
+  }
 }
 
 export const operations = {

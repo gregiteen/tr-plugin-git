@@ -54,3 +54,9 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 2. Run failing regressions for the global row plus a real linked worktree, mixed malformed rows, and Mesh exit 1 with structured partial results.
 3. Update the shared reader and command output. Validate Mesh replies without discarding peer partial results. Synchronize the owner runtime versions and Git skill.
 4. Run the regressions, whole owner suite and configured full gate in the isolated checkout. Run the candidate against the live registry and verify the registry and linked main dependency edits. Metaharness records the commit.
+
+## STARTUP-READINESS-01 — Local unmerged startup result
+
+1. Exercise the manifest arguments through Core's real plugin child runner. Check exit status and stdout for a plain directory, a real repository with unmerged work, and real discovery errors. Add an oversized summary regression and keep the registered scan coverage.
+2. Implement the local discovery and JSON failure handling and the bounded summary in `src/ops/unmerged.mjs`. Update the Git skill and synchronize the manifest, package, and lockfile versions for a patch release.
+3. Run the focused and full owner tests on the Mac mini. Confirm Core accepts the JSON contract and record results in the tracker. Metaharness handles the checkout commit.

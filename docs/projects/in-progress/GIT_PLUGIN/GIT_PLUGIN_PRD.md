@@ -73,3 +73,9 @@ GIT-DEFAULT-4. Preserve every safe code emitted by Decision's `run` command as a
 - Keep supported legacy JSON shapes and the registry-file fallback. Report each malformed row with its name or supplied path when available and its one-based row number.
 - Return valid repository results alongside errors in text and JSON for `fleet`, `where`, and `unmerged --registered`. Partial scans exit 1. Preserve existing results for valid repositories, missing folders and folders outside Git.
 - Keep reports from peers that return valid partial Git results through Mesh. Report failed commands and malformed replies as unavailable.
+
+## STARTUP-READINESS-01 — Local unmerged startup result
+
+- From a normal directory outside Git, the manifest command exits 0 with `ok: true`, `outstanding: 0`, an explicit summary of why the check was skipped, and an empty repository list.
+- Failed local discovery and invalid arguments exit nonzero with `ok: false`, a nonnegative `outstanding`, a diagnostic summary, and actionable error detail. Broken or inaccessible Git metadata and invalid overrides count as failures.
+- Preserve normal repository and registered scan results, including partial registry errors. Summarize an oversized first repository with its identity and outstanding counts. Keep the summary bounded with the details command visible.

@@ -67,3 +67,9 @@ Keep the existing Git allowlist and synchronize it with the Decision `run` failu
 The shared reader skips rows with `kind: global` and returns unique paths plus row diagnostics from either supported source. A usable list remains authoritative even if it includes malformed rows. Fleet and where include diagnostics in each node's existing `errors` array. Registered unmerged includes `registryErrors` when malformed rows occur. Both surfaces derive failure status from repository and registry errors.
 
 Git reads the Mesh exec envelope when its process exits 0 or 1. It checks the embedded Git report shape and agreement between its Git status and the enveloped exit code. A well-formed partial report contributes peer repository rows and error details to the aggregate.
+
+## STARTUP-READINESS-01 — Local unmerged startup result
+
+Keep Core's declared startup invocation. The Git owner checks the local `rev-parse --show-toplevel` result with a stable locale. Confirm that Git's ordinary discovery failure comes from an accessible path without `.git` metadata or an explicit repository override. A discovered worktree uses the existing inspection logic. The registered scan continues to use the shared registry and path handling. Local command failures emit the startup fields and a diagnostic.
+
+Reserve space for the details link text and any failure and omission counts. If the first repository's full details exceed the available space, show its path and branch and worktree counts. Full details remain in the command output.
