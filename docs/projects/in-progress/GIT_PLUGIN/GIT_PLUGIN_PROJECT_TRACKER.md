@@ -161,8 +161,8 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 ## STARTUP-READINESS-01 — Local unmerged startup result
 
 - [x] Read the five owner files and record the finding, requirements, architecture and plan.
-- [/] Add real CLI regressions, fix local discovery and summary rendering, and synchronize Git 2.3.10 metadata and skill.
-- [ ] Run focused and full Git tests on the Mac mini and record the actual results.
+- [x] Add real CLI regressions, fix local discovery and summary rendering, and synchronize Git 2.3.10 metadata and skill.
+- [x] Run focused and full Git tests on the Mac mini and record the actual results.
 
 ## Action Log
 
@@ -185,3 +185,4 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - `2026-12-02T03:46:31Z` | Codex, Mac mini | Owner suite, full gate and handoff | `npm test` passed all 156 tests in 19 files. The full gate ran its one configured check in the isolated checkout and reported exit 0, no skips and zero findings. Metaharness owns the commit. | Gate run `f96d5049-78c6-4d8c-8d88-366e2af2ead7`, job `mx5kuq3w-9239ae0c`
 - `2026-12-02T12:00:26Z` | Codex, Mac mini | STARTUP-READINESS-01 audit and plan | Read the active five files, Git skill, cached Codex worktree reference, Git documentation, Core runner and startup contract. The initial shell check used the parent path for the runner and could not load it. With the checkout's absolute runner and handler paths, the plain-directory invocation reproduced exit 1 and the incomplete JSON. The unchanged focused baseline passed 8 tests in 1 file, exit 0. Recorded discovery, summary and test steps in the owner project before source edits. | `plugin.json`, `src/ops/unmerged.mjs`, `plugin-runner-child.mjs`, `npm test -- src/ops/unmerged.spec.mjs`, base `03bb267`
 - `2026-12-02T12:02:10Z` | Codex, Mac mini | Run CLI and summary regressions before implementing the fix | 9 passed and 6 failed, exit 1. The real repository already produced a usable report. The six failures reproduced the ordinary no-repository exit, four malformed error responses and the oversized first repository summary. | `npm test -- src/ops/unmerged.spec.mjs`
+- `2026-12-02T12:05:49Z` | Codex, Mac mini | Verify and finish Git 2.3.10 in the resumed isolated checkout | The focused suite passed 30 tests in 2 files and the full owner suite passed 163 tests in 19 files, both exit 0. The CLI regressions checked Core's parsed stdout in a plain directory, a real repository with unmerged work, and four Git discovery failures, including inaccessible metadata. Registered scans and the oversized summary passed. The manifest, package, lockfile and skill report 2.3.10. The README documents the CLI behavior. Plugin check passed with zero errors and warnings. A separate run of Core's plugin child outside Git returned exit 0, `ok: true`, zero outstanding, an explicit skip summary and an empty repository list. | `npm test -- src/ops/unmerged.spec.mjs src/ops/fleet.spec.mjs`, `npm test`, `total-recall code-quality plugin-check --json`, source commit `0bcdf3ce`

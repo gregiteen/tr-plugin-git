@@ -108,6 +108,10 @@ that are not git repositories are skipped.
 
 The plugin declares this report as its `startup_check`, so `total-recall startup check` and
 `brief` show the outstanding count and where it is whenever a session starts.
+From a plain directory, the local check exits 0 and says it was skipped. A Git
+discovery or inspection failure exits 1 with a diagnostic. JSON results include
+`ok`, `outstanding`, and `summary` in both cases. Use `--registered` to scan
+registered repositories from a plain directory.
 
 ## Intent
 

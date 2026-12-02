@@ -1,7 +1,7 @@
 ---
 name: git
 description: "The whole git CLI through Total Recall: sign-in from the auth store, guarded commits and pushes, undo, fleet state, and the intent behind every change."
-version: 2.3.9
+version: 2.3.10
 repo_scoped: false
 ---
 
@@ -33,6 +33,11 @@ total-recall git why  # Blame one line plus the session, tracker item, decision 
 
 On macOS, `git cli update` verifies Homebrew Git through its formula prefix
 when Apple Git comes first on PATH. `git cli` reports the executable on PATH.
+
+In a plain directory, `git unmerged --json` reports that it skipped the local
+check and exits 0. Git discovery and inspection failures exit 1 with a
+diagnostic. The JSON always includes `ok`, `outstanding`, and `summary`.
+Use `--registered` to check registered repositories from a plain directory.
 
 `git fleet`, `git where`, and `git unmerged --registered` scan unique absolute
 project paths and skip the global brain. A malformed row reports its row number
