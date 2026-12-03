@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Product Requirements
 
+## GIT-WORKTREE-03 — Shared placement
+
+Require one node-local root for managed worktrees, with a name-only create command and machine-readable root and path. Guard raw Git worktree additions against paths outside the root. Keep move and remove available. Label every linked checkout in fleet and sweep, including those created independently by a desktop app. Relocation previews by default, preserves contents and refs through non-force Git move, and leaves active, operation-blocked, conflicting, stale, and unverified entries with reasons. Provide a safe job-end removal operation for Metaharness. Configure the native tools through their respective settings when supported.
+
 ## GIT-SCHED-01
 
 Git maintenance must check and verify the installation it actually updates. On macOS, a discoverable Homebrew-managed Git takes precedence for maintenance when the shell resolves the Apple CLI Tools Git. Plain metadata continues to show the executable selected by PATH.

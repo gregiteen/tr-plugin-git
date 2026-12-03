@@ -45,6 +45,7 @@ describe('git plugin', () => {
     process.chdir(origCwd);
     process.exitCode = origExit;
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     fs.rmSync(tmp, { recursive: true, force: true });
   });
 
@@ -82,10 +83,25 @@ describe('git plugin', () => {
     expect(isPassthrough(['commit', '-m', 'x', '--all'], ['commit'])).toBe(false);
     commit();
     process.chdir(repo);
-    for (const cmd of cmds.filter(c => !['credential-cache--daemon', 'daemon', 'http-backend', 'upload-pack', 'receive-pack', 'upload-archive', 'shell', 'instaweb', 'gui', 'gitk', 'citool', 'difftool', 'mergetool', 'web--browse', 'p4', 'svn', 'cvsserver', 'cvsimport', 'cvsexportcommit', 'archimport', 'imap-send', 'send-email', 'request-pull', 'quiltimport'].includes(c))) {
-      const raw = spawnSync('git', [cmd, '-h'], { cwd: repo, stdio: 'ignore', timeout: 10000 }).status;
-      const out = spawnSync(process.execPath, ['--input-type=module', '-e', `import('${CLI}').then(m => m.run(['node','total-recall','git','${cmd}','-h'])).then(() => process.exit(process.exitCode ?? 0))`], { cwd: repo, stdio: 'ignore', timeout: 10000 }).status;
-      expect([cmd, out]).toEqual([cmd, raw]);
+    const tested = cmds.filter(c => !['credential-cache--daemon', 'daemon', 'http-backend', 'upload-pack', 'receive-pack', 'upload-archive', 'shell', 'instaweb', 'gui', 'gitk', 'citool', 'difftool', 'mergetool', 'web--browse', 'p4', 'svn', 'cvsserver', 'cvsimport', 'cvsexportcommit', 'archimport', 'imap-send', 'send-email', 'request-pull', 'quiltimport'].includes(c));
+    const helpEnv = { ...process.env, FILTER_BRANCH_SQUELCH_WARNING: '1' };
+    const plugin = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import { writeFileSync } from 'node:fs';
+      import { run } from ${JSON.stringify(CLI)};
+      const statuses = {};
+      for (const command of process.argv.slice(1)) {
+        process.exitCode = 0;
+        await run(['node', 'total-recall', 'git', command, '-h']);
+        statuses[command] = process.exitCode ?? 0;
+      }
+      process.exitCode = 0;
+      writeFileSync(3, JSON.stringify(statuses));
+    `, '--', ...tested], { cwd: repo, env: helpEnv, encoding: 'utf8', stdio: ['ignore', 'ignore', 'ignore', 'pipe'], timeout: 60000 });
+    expect(plugin.status).toBe(0);
+    const statuses = JSON.parse(plugin.output[3]);
+    for (const cmd of tested) {
+      const raw = spawnSync('git', [cmd, '-h'], { cwd: repo, env: helpEnv, stdio: 'ignore', timeout: 10000 }).status;
+      expect([cmd, statuses[cmd]]).toEqual([cmd, raw]);
     }
   }, 120000);
 
@@ -238,7 +254,11 @@ describe('git plugin', () => {
 
   it('creates and lists a registered linked worktree and refuses dirty or foreign removal', async () => {
     commit();
-    const tree = path.join(tmp, 'agent worktree');
+    const root = path.join(tmp, '.worktrees');
+    const tree = path.join(root, 'repo', 'agent worktree');
+    const config = path.join(tmp, 'gitconfig');
+    execFileSync('git', ['config', '--file', config, 'totalrecall.worktreeRoot', path.join(fs.realpathSync(tmp), '.worktrees')]);
+    vi.stubEnv('GIT_CONFIG_GLOBAL', config);
     process.chdir(repo);
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     const invoke = async (...args) => {
@@ -246,7 +266,7 @@ describe('git plugin', () => {
       await run(['node', 'tr', 'git', ...args, '--json']);
       return JSON.parse(out.mock.calls.at(-1)[0]);
     };
-    const created = await invoke('worktree-create', tree, '--base', 'main');
+    const created = await invoke('worktree-create', 'agent worktree', '--base', 'main');
     expect(created).toMatchObject({ ok: true, detached: true, path: fs.realpathSync(tree) });
     const inventory = await invoke('worktree-list');
     expect(inventory.current).toBe(fs.realpathSync(repo));

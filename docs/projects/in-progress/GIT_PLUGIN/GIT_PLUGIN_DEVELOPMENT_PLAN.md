@@ -1,5 +1,12 @@
 # GIT_PLUGIN — Development Plan
 
+## GIT-WORKTREE-03 — Implementation and delivery
+
+1. Implement root, safe name and path resolution, raw addition guard, and structured create, including attached and existing branch forms for the Metaharness caller.
+2. Reuse registry, process and Git operation inspection for relocation and conditional cleanup. Add placement to sweep and fleet and record release metadata.
+3. Verify real repositories, nested paths and options, dirty and detached content, active processes, Git operation markers, dry run, relocation, and linked inventory. Run the full tests and plugin check on the Mini.
+4. Verify Metaharness branches and lifecycle, land eligible work, and read back installation and root per node. Bind the documented Claude Code hooks from user settings to the Git owner for creation and conditional cleanup. Configure Codex through its Worktrees settings, then apply migration on the Mini and reconcile all outcomes.
+
 ## GIT-SCHED-01
 
 Test an existing Homebrew Git that is shadowed by Apple Git. Test verification when Homebrew installs Git for the first time. Check the released command with system directories first and keep the scheduled receipt as the acceptance check.

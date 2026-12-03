@@ -1,5 +1,11 @@
 # GIT_PLUGIN — Audit
 
+## GIT-WORKTREE-03 — One root per node (2026-12-03)
+
+Audit status: Complete. Git 2.4.1 passes arbitrary paths from both `worktree-create` and raw Git passthrough to Git. The sweep and fleet have no placement field. Git's porcelain lists this active dispatch in the system temp directory and Metaharness lists both a temp route and a sibling checkout. The existing .worktrees, Claude Code, and Codex directories were observed on the Mini. The live fleet inventory and baseline suite are running separately.
+
+The integrity-checked Metaharness documentation reports that Codex exposes **Settings > Worktrees > Worktree root**. Claude Code can replace its default path through a user-settings `WorktreeCreate` hook, including CLI `--worktree`, subagent isolation, and background sessions. A custom hook replaces Git setup and changes cleanup handling. Neither integration should relocate an active native session. [Codex worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees), [Claude Code worktrees](https://code.claude.com/docs/en/worktrees#replace-worktree-creation-with-a-hook), [Claude Code hooks](https://code.claude.com/docs/en/hooks#worktreecreate).
+
 ## Scheduled Git update follow-up (2026-12-01)
 
 **GIT-SCHED-01.** The Mini's 14:54:59Z task receipt reports that the installer returned but Git remained behind. With system directories first, `git cli --json` identifies Apple Git 2.50.1, 15 stable releases behind. The regular scheduled invocation under the interactive PATH identifies Homebrew Git 2.56.1, zero behind. The update discovers a Homebrew install through Brew but verifies whichever Git still wins PATH. The fix is confined to the installer and version probe. It uses the documented [Homebrew formula prefix](https://docs.brew.sh/How-to-Build-Software-Outside-Homebrew-with-Homebrew-keg-only-Dependencies) and the existing Git and state contracts.
