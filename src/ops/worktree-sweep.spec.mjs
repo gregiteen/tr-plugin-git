@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
@@ -35,6 +35,15 @@ describe('linked worktree cleanup on real repositories', () => {
   }
   const sweep = (settings = {}) => sweepWorktrees(f.ctx, { now, ...settings });
   const byPath = report => Object.fromEntries(report.repositories[0].worktrees.map(row => [row.path, row]));
+  function writeIn(root, file, contents = 'fixture content') {
+    const target = path.join(root, file);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, contents);
+  }
+  function ignore(...patterns) {
+    f.commit('.gitignore', patterns.join('\n') + '\n');
+    f.g('push', '-q', 'origin', 'main');
+  }
 
   it('previews and removes a clean idle landed branch and detached worktree, retaining the branch and main', () => {
     const branch = add('feature');
@@ -98,8 +107,92 @@ describe('linked worktree cleanup on real repositories', () => {
     const rows = byPath(sweep({ apply: true }));
     expect(rows[dirty]).toMatchObject({ action: 'kept', uncommitted: 2, untracked: 1 });
     expect(rows[dirty].changes).toEqual([{ status: ' M', path: '.gitignore' }, { status: '??', path: 'draft' }]);
-    expect(rows[ignored]).toMatchObject({ action: 'kept', uncommitted: 0, ignored: 1 });
+    expect(rows[ignored]).toMatchObject({ action: 'kept', uncommitted: 0, ignored: 1,
+      protectedIgnoredPaths: ['ignored'], reasons: ['1 protected ignored path(s): "ignored"'] });
     expect(readFileSync(path.join(ignored, 'ignored'), 'utf8')).toBe('private');
+  });
+
+  it('removes ignored build and cache directories at any depth and root-relative derived reports and indexes', () => {
+    const generated = ['node_modules', 'dist', 'build', 'out', 'coverage', '.next', '.turbo', '.vite',
+      '.cache', '.vitest-tmp', '__pycache__', '.pytest_cache', '.venv'];
+    ignore(...generated.map(name => name + '/'), '.DS_Store', '/.agent/');
+    const dir = add('rebuildable');
+    for (const name of generated) writeIn(dir, 'pkg/nested/' + name + '/output');
+    writeIn(dir, 'pkg/.DS_Store');
+    writeIn(dir, '.agent/memory-derived/index.json');
+    writeIn(dir, '.agent/skills/total-recall/memory-derived/index.json');
+    writeIn(dir, '.agent/skills/code-quality/reports/latest.json');
+    const rows = byPath(sweep({ apply: true }));
+    expect(rows[dir]).toMatchObject({ action: 'removed', protectedIgnoredCount: 0 });
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it('names protected paths in collapsed ignored directories and retains private vault and project data', () => {
+    ignore('/scratch/', '/docs/projects/', '/.claude/', '/vault/.events/', '/vault/runtime/', 'dist');
+    const dir = add('private-work');
+    const files = ['.claude/hooks/start', 'docs/projects/plan.md', 'pkg/dist',
+      'scratch/only-copy.md', 'vault/.events/events.jsonl', 'vault/runtime/config/rate-card.md'];
+    for (const file of files) writeIn(dir, file);
+    const row = byPath(sweep({ apply: true }))[dir];
+    expect(row).toMatchObject({ action: 'kept', uncommitted: 0, protectedIgnoredCount: 6,
+      protectedIgnoredPaths: files.slice(0, 5) });
+    expect(row.reasons).toEqual([`6 protected ignored path(s): ${files.slice(0, 5).map(file => JSON.stringify(file)).join(', ')}, …`]);
+    for (const file of files) expect(existsSync(path.join(dir, file))).toBe(true);
+  });
+
+  it('adds multiple repository and global disposable globs without making sibling paths disposable', () => {
+    ignore('/cache-root/');
+    f.env.GIT_CONFIG_GLOBAL = path.join(f.cwd, 'fixture-global-config');
+    f.g('config', '--global', '--add', 'totalrecall.sweepDisposable', 'cache-root/**/*.generated');
+    f.g('config', '--local', '--add', 'totalrecall.sweepDisposable', 'cache-root/reports-*/');
+    f.g('config', '--local', '--add', 'totalrecall.sweepDisposable', 'cache-root/exact.json');
+    const disposable = add('config-matches');
+    const retained = add('config-sibling');
+    for (const file of ['cache-root/sub/app.generated', 'cache-root/reports-json/result', 'cache-root/exact.json']) {
+      writeIn(disposable, file);
+    }
+    writeIn(retained, 'cache-root/sub/app.manual');
+    writeIn(retained, 'cache-root/reports-file');
+    const rows = byPath(sweep({ apply: true }));
+    expect(rows[disposable]).toMatchObject({ action: 'removed', protectedIgnoredCount: 0 });
+    expect(rows[retained]).toMatchObject({ action: 'kept',
+      protectedIgnoredPaths: ['cache-root/reports-file', 'cache-root/sub/app.manual'] });
+    expect(existsSync(disposable)).toBe(false);
+  });
+
+  it('removes a byte-identical ignored file but protects same-size differences and symlink references', () => {
+    ignore('/scratch/');
+    const identical = add('identical');
+    const differing = add('differing');
+    const symlinked = add('symlinked-reference');
+    const file = 'scratch/copy.bin';
+    const data = Buffer.alloc(150_000, 0x81);
+    const changed = Buffer.from(data);
+    changed[130_000] = 0xff;
+    writeIn(f.cwd, file, data);
+    writeIn(identical, file, data);
+    writeIn(differing, file, changed);
+    writeIn(symlinked, 'scratch/linked/copy.bin', data);
+    mkdirSync(path.join(f.cwd, 'outside'));
+    writeIn(f.cwd, 'outside/copy.bin', data);
+    symlinkSync(path.join(f.cwd, 'outside'), path.join(f.cwd, 'scratch/linked'));
+    const rows = byPath(sweep({ apply: true }));
+    expect(rows[identical]).toMatchObject({ action: 'removed', protectedIgnoredCount: 0 });
+    expect(rows[differing]).toMatchObject({ action: 'kept', protectedIgnoredPaths: [file] });
+    expect(rows[symlinked]).toMatchObject({ action: 'kept', protectedIgnoredPaths: ['scratch/linked/copy.bin'] });
+    expect(readFileSync(path.join(f.cwd, file))).toEqual(data);
+  });
+
+  it('keeps a nested Git repository even inside an ignored disposable directory', () => {
+    ignore('node_modules/');
+    const dir = add('nested-git');
+    const nested = path.join(dir, 'node_modules', 'repo');
+    mkdirSync(nested, { recursive: true });
+    f.g('-C', nested, 'init', '-q', '-b', 'main');
+    const row = byPath(sweep({ apply: true }))[dir];
+    expect(row).toMatchObject({ action: 'kept', protectedIgnoredCount: 0,
+      reasons: ['contains nested Git metadata: "node_modules/repo/.git"'] });
+    expect(existsSync(path.join(nested, '.git'))).toBe(true);
   });
 
   it('keeps a checkout with a hidden dirty index entry', () => {
@@ -163,19 +256,50 @@ describe('linked worktree cleanup on real repositories', () => {
     expect(missing).toMatchObject({ action: 'kept', exists: false, commits: [{ oid, subject: 'Feature work' }] });
   });
 
-  it('keeps named, previous-branch and detached stash origins', () => {
+  it('removes a stashed worktree, reports its branch stash, and applies it from the primary checkout', () => {
     const named = add('named-stash');
     const detached = add('detached-stash', null);
     for (const dir of [named, detached]) {
       writeFileSync(path.join(dir, '.gitignore'), 'local');
       f.g('-C', dir, 'stash', 'push', '-qm', 'saved changes');
     }
-    f.g('-C', named, 'switch', '-qc', 'renamed-checkout-branch');
+    const oid = f.g('rev-parse', 'stash@{1}').trim();
+    const before = f.g('stash', 'list');
     const rows = byPath(sweep({ apply: true }));
-    for (const dir of [named, detached]) {
-      expect(rows[dir]).toMatchObject({ action: 'kept', uncommitted: 0 });
-      expect(rows[dir].reasons).toContain('stash may belong to this worktree');
-    }
+    expect(rows[named]).toMatchObject({ action: 'removed', uncommitted: 0,
+      stashes: [{ branch: 'named-stash', selector: 'stash@{1}', oid, description: 'On named-stash: saved changes' }] });
+    expect(rows[detached]).toMatchObject({ action: 'removed', uncommitted: 0, stashes: [] });
+    expect(f.g('stash', 'list')).toBe(before);
+    f.g('stash', 'apply', oid);
+    expect(readFileSync(path.join(f.cwd, '.gitignore'), 'utf8')).toBe('local');
+    expect(existsSync(named) || existsSync(detached)).toBe(false);
+  });
+
+  it('keeps existing Git operation markers and distinguishes old markers from recent ones', () => {
+    const old = add('old-operation');
+    const gitDir = dir => f.g('-C', dir, 'rev-parse', '--absolute-git-dir').trim();
+    writeIn(gitDir(old), 'REBASE_HEAD', f.g('rev-parse', 'HEAD'));
+    const future = now + 24 * HOUR_MS;
+    const row = byPath(sweep({ apply: true, now: future }))[old];
+    expect(row).toMatchObject({ action: 'kept',
+      reasons: ['Possibly stale Git operation (at least 24h old, no detected worktree process): REBASE_HEAD'] });
+    const recent = add('new-operation');
+    writeIn(gitDir(recent), 'index.lock', '');
+    expect(byPath(sweep({ apply: true }))[recent]).toMatchObject({ action: 'kept',
+      reasons: ['Git operation in progress: index.lock'] });
+    expect(existsSync(path.join(gitDir(recent), 'index.lock'))).toBe(true);
+  });
+
+  it('keeps detached changes at the exact origin default with zero unmerged commits', () => {
+    const dir = add('detached-dirty', null);
+    writeIn(dir, '.gitignore', 'staged');
+    f.g('-C', dir, 'add', '.gitignore');
+    writeIn(dir, 'draft', 'untracked');
+    const report = sweep({ apply: true });
+    expect(byPath(report)[dir]).toMatchObject({ action: 'kept', branch: null,
+      head: report.repositories[0].originCommit, unmergedCommits: 0, uncommitted: 2,
+      changes: [{ status: 'M ', path: '.gitignore' }, { status: '??', path: 'draft' }],
+      reasons: ['2 uncommitted file(s)'] });
   });
 
   it('removes nothing if fetch fails even when origin advertises its HEAD and local refs exist', () => {
@@ -232,11 +356,16 @@ describe('linked worktree cleanup on real repositories', () => {
   }
 
   it('removes a clean branch worktree when the real plugin merge lands it, retaining its branch', () => {
+    ignore('node_modules/');
     const dir = add('landed-branch');
     const oid = commitIn(dir);
+    writeIn(dir, '.gitignore', 'saved local edit');
+    f.g('-C', dir, 'stash', 'push', '-qm', 'linked edit');
+    writeIn(dir, 'node_modules/pkg/index.js', 'rebuildable');
     const result = mergeThroughPlugin('-C', f.cwd, 'merge', '--ff-only', 'landed-branch');
     expect(result.status, result.stderr).toBe(0);
     expect(result.stderr).toContain(`Removed landed worktree ${dir}`);
+    expect(result.stderr).toContain('On landed-branch: linked edit');
     expect(existsSync(dir)).toBe(false);
     expect(f.g('rev-parse', 'main', 'landed-branch')).toBe(`${oid}\n${oid}\n`);
   });

@@ -110,6 +110,7 @@ function filesystemState(root, first) {
   if (lstatSync(path.dirname(root)).dev !== first.dev) throw new Error('Worktree root is a mounted filesystem');
   const directories = [root];
   let sizeBytes = 0, lastChangeMs = 0;
+  let nestedGitPath;
   const add = stat => {
     sizeBytes += typeof stat.blocks === 'number' ? stat.blocks * 512 : stat.size;
     lastChangeMs = Math.max(lastChangeMs, stat.mtimeMs, stat.ctimeMs);
@@ -121,11 +122,13 @@ function filesystemState(root, first) {
       const file = path.join(dir, entry);
       const stat = lstatSync(file);
       if (stat.dev !== first.dev) throw new Error('Worktree contains a mounted filesystem');
+      if (dir !== root && entry.toLowerCase() === '.git') nestedGitPath ??= path.relative(root, file);
       add(stat);
       if (stat.isDirectory()) directories.push(file);
     }
   }
-  return { sizeBytes, lastChangeMs, createdMs: first.birthtimeMs > 0 ? first.birthtimeMs : null };
+  return { sizeBytes, lastChangeMs, createdMs: first.birthtimeMs > 0 ? first.birthtimeMs : null,
+    ...(nestedGitPath ? { nestedGitPath } : {}) };
 }
 
 function statusEntries(text) {
@@ -194,7 +197,10 @@ export function inspectTree(tree, local, base, processes, { ignored = false, det
     const changes = status.filter(entry => entry.status !== '!!');
     result.uncommitted = changes.length;
     result.untracked = changes.filter(entry => entry.status === '??').length;
-    if (ignored) result.ignored = status.filter(entry => entry.status === '!!').length;
+    if (ignored) {
+      result.ignoredPaths = status.filter(entry => entry.status === '!!').map(entry => entry.path);
+      result.ignored = result.ignoredPaths.length;
+    }
     if (details) result.changes = changes;
   }
   const files = measure('cannot read worktree size or file activity', () => filesystemState(tree.path, stat));

@@ -5,10 +5,12 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { registeredPathState, registeredRepositories } from './_registry.mjs';
 import { failure, gitText, helpOnly, invocation, output, tr } from './_support.mjs';
+import { disposablePatterns, protectedIgnoredPaths } from './_worktree-ignored.mjs';
 import { checkoutContext, HOUR_MS, inspectTree, listWorktrees, processSnapshot, within } from './_worktree-inspection.mjs';
 import { defaultBranch } from './unmerged.mjs';
 
 const ALERT_AGE = 7 * 24 * HOUR_MS;
+const GIT_OPERATION_AGE = 24 * HOUR_MS;
 const IN_PROGRESS = ['MERGE_HEAD', 'MERGE_AUTOSTASH', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'REBASE_HEAD',
   'BISECT_START', 'rebase-apply', 'rebase-merge', 'sequencer', 'index.lock'];
 
@@ -36,47 +38,46 @@ function originDefault(local) {
   }
 }
 
-function stashOrigins(local) {
+function stashEntries(local) {
   const ref = local.git(['show-ref', '--verify', '--quiet', 'refs/stash']);
   if (ref.status === 1) return [];
   if (ref.status !== 0) throw new Error('Could not read the stash ref');
-  return gitText(local, ['reflog', 'show', '--format=%P%x00%gs', 'refs/stash']).split('\n').filter(Boolean).map(row => {
-    const [parents, description] = row.split('\0');
+  return gitText(local, ['reflog', 'show', '--format=%gd%x00%H%x00%gs', 'refs/stash']).split('\n').filter(Boolean).map(row => {
+    const [selector, oid, description] = row.split('\0');
     const branch = description?.match(/^(?:WIP on|On) ([^:]+):/)?.[1] ?? null;
-    return { branch, base: parents.split(' ')[0] };
+    return { selector, oid, description, branch };
   });
 }
 
-function evidenceOfStash(work, tree, stashes) {
-  if (!stashes.length) return false;
-  if (stashes.some(stash => !stash.branch || stash.branch === tree.branch)) return true;
-  // Stashes are shared. Git records the branch and base, but no worktree ID.
-  // Check the worktree's own HEAD reflog for previous checkouts and detached tips.
-  const history = gitText(work, ['reflog', 'show', '--format=%H%x00%gs', 'HEAD']).split('\n').filter(Boolean);
-  if (!history.length) return true;
-  return stashes.some(stash => history.some(row => {
-    const [oid, subject] = row.split('\0');
-    if (oid === stash.base || stash.branch === '(no branch)' && !tree.branch) return true;
-    return subject?.startsWith(`checkout: moving from ${stash.branch} to `) ||
-      (subject?.startsWith('checkout: moving from ') && subject.endsWith(` to ${stash.branch}`));
-  }));
+function operationReasons(gitDir, inUse, now) {
+  const current = [], stale = [];
+  for (const name of IN_PROGRESS) {
+    let mtimeMs;
+    try { ({ mtimeMs } = lstatSync(path.join(gitDir, name))); }
+    catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+    const markers = inUse === false && now - mtimeMs >= GIT_OPERATION_AGE ? stale : current;
+    markers.push(name);
+  }
+  return [
+    ...(current.length ? [`Git operation in progress: ${current.join(', ')}`] : []),
+    ...(stale.length ? [`Possibly stale Git operation (at least 24h old, no detected worktree process): ${stale.join(', ')}`] : []),
+  ];
 }
 
-function localProtection(local, tree, stashes) {
+function localProtection(local, tree, now) {
   const work = checkoutContext(local.rootContext, tree.path);
   const reasons = [];
   try {
     const gitDir = gitText(work, ['rev-parse', '--absolute-git-dir']).replace(/\n$/, '');
-    if (IN_PROGRESS.some(name => exists(path.join(gitDir, name)))) reasons.push('Git operation in progress');
+    reasons.push(...operationReasons(gitDir, tree.inUse, now));
     const index = gitText(work, ['ls-files', '-v', '-z']);
     if (index.split('\0').some(entry => /^[a-zS] /.test(entry))) reasons.push('index has hidden or sparse paths');
-    if (evidenceOfStash(work, tree, stashes)) reasons.push('stash may belong to this worktree');
-  } catch { reasons.push('cannot verify Git operation, index or stashes'); }
+  } catch { reasons.push('cannot verify Git operation or index'); }
   return reasons;
 }
 
-function classify(tree, { local, otherTrees, processes, refs, stashes, now, idleMs, remoteError, registeredPaths = [], pluginPaths = [] }) {
-  const row = inspectTree(tree, local, refs, processes, { ignored: true, details: true });
+function classify(tree, { local, otherTrees, processes, refs, now, idleMs, remoteError, registeredPaths = [], pluginPaths = [] }) {
+  const { ignoredPaths, ...row } = inspectTree(tree, local, refs, processes, { ignored: true, details: true });
   const reasons = [...row.errors];
   if (remoteError) reasons.push(remoteError);
   if (row.locked) reasons.push('worktree is locked');
@@ -90,20 +91,34 @@ function classify(tree, { local, otherTrees, processes, refs, stashes, now, idle
   }
   if (!row.exists) return { ...row, action: 'kept', reasons };
   if (row.prunable) reasons.push('Git marks the existing checkout prunable');
+  if (row.nestedGitPath) reasons.push(`contains nested Git metadata: ${JSON.stringify(row.nestedGitPath)}`);
   if (otherTrees.some(other => other.path !== tree.path && within(tree.path, other.path))) reasons.push('contains another registered worktree');
   if (registeredPaths.some(file => within(tree.path, file) && !within(file, tree.path))) reasons.push('contains another registered repository');
   if (pluginPaths.some(file => within(tree.path, file))) reasons.push('contains a live plugin');
   if (row.unmergedCommits === null) reasons.push('cannot verify commit reachability');
   else if (row.unmergedCommits > 0) reasons.push(`${row.unmergedCommits} commit(s) outside the default branch`);
   if (row.uncommitted > 0) reasons.push(`${row.uncommitted} uncommitted file(s)`);
-  if (row.ignored > 0) reasons.push(`${row.ignored} ignored untracked path(s)`);
+  if (ignoredPaths?.length) {
+    try {
+      const primary = otherTrees[0].head ? otherTrees[0].path : null;
+      const ignored = protectedIgnoredPaths(tree.path, primary, ignoredPaths, disposablePatterns(local));
+      row.protectedIgnoredCount = ignored.count;
+      row.protectedIgnoredPaths = ignored.paths;
+      if (ignored.count) {
+        const names = ignored.paths.map(file => JSON.stringify(file)).join(', ');
+        reasons.push(`${ignored.count} protected ignored path(s): ${names}${ignored.count > ignored.paths.length ? ', …' : ''}`);
+      }
+    } catch {
+      reasons.push('cannot verify ignored paths or disposable path config');
+    }
+  }
   if (idleMs !== null) {
     if (row.lastCommitMs === null) reasons.push('last commit time is unknown');
     else if (now - row.lastCommitMs < idleMs) reasons.push('last commit is too recent');
     if (row.lastChangeMs === null) reasons.push('last file change is unknown');
     else if (now - row.lastChangeMs < idleMs) reasons.push('last file change is too recent');
   }
-  reasons.push(...localProtection(local, row, stashes));
+  reasons.push(...localProtection(local, row, now));
   return { ...row, action: reasons.length ? 'kept' : 'would-remove', reasons: reasons.length ? reasons : ['clean, unused and landed'] };
 }
 
@@ -112,7 +127,7 @@ function checkedRemoval(initial, options) {
   const trees = listWorktrees(local);
   const tree = trees.slice(1).find(entry => entry.path === initial.path);
   if (!tree) return { ...initial, action: 'kept', reasons: ['linked registration changed during sweep'] };
-  const latest = classify(tree, { ...options, otherTrees: trees, processes: processSnapshot(), stashes: stashOrigins(local) });
+  const latest = classify(tree, { ...options, otherTrees: trees, processes: processSnapshot() });
   if (latest.action !== initial.action || tree.head !== initial.head || tree.branch !== initial.branch) {
     return { ...latest, action: 'kept', reasons: latest.action === 'kept' ? latest.reasons : ['worktree changed during sweep'] };
   }
@@ -125,7 +140,8 @@ function checkedRemoval(initial, options) {
       reasons: ['Git refused targeted worktree removal'] };
   }
   const gone = !exists(tree.path) && !listWorktrees(local).some(entry => entry.path === tree.path);
-  return gone ? { ...latest, action: initial.action === 'would-prune' ? 'pruned' : 'removed' }
+  const stashes = latest.branch ? options.stashes.filter(entry => entry.branch === latest.branch) : [];
+  return gone ? { ...latest, action: initial.action === 'would-prune' ? 'pruned' : 'removed', stashes }
     : { ...latest, action: 'kept', error: 'Could not verify removal', reasons: ['could not verify removal'] };
 }
 
@@ -143,10 +159,9 @@ function sweepRepository(local, trees, settings) {
     remoteError = 'could not fetch and verify the default branch on origin';
     report.errors.push(`${remoteError} (${error.message})`);
   }
-  let stashes;
-  try { stashes = stashOrigins(local); }
+  let stashes = [];
+  try { stashes = stashEntries(local); }
   catch {
-    stashes = [{ branch: null }];
     report.errors.push('could not verify stashes');
   }
   for (const tree of trees.slice(1)) {
@@ -258,10 +273,16 @@ function describe(report) {
     ...report.errors.map(error => error.error),
     ...report.repositories.flatMap(repo => [
       ...repo.errors.map(error => `${repo.path}: ${error}`),
-      ...repo.worktrees.map(tree => `${tree.action} ${tree.path} (${tree.branch ?? 'detached HEAD'}): ${tree.reasons.join(', ')}`),
+      ...repo.worktrees.map(tree => `${tree.action} ${tree.path} (${tree.branch ?? 'detached HEAD'}): ${tree.reasons.join(', ')}${describeStashes(tree)}`),
     ]),
     ...(report.reportPath ? [`Report: ${report.reportPath}`] : []),
   ].join('\n');
+}
+
+function describeStashes(tree) {
+  return tree.stashes?.length
+    ? ` | Shared stashes: ${tree.stashes.map(stash => `${stash.selector} (${stash.oid}) ${stash.description}`).join(', ')}`
+    : '';
 }
 
 async function run(args, ctx) {
@@ -331,9 +352,11 @@ export const guards = [{
     const tip = gitText(local, ['rev-parse', '--verify', ref]).trim();
     if (tip === before || local.git(['symbolic-ref', '--quiet', 'HEAD']).stdout?.trim() !== ref) return;
     const otherTrees = listWorktrees(local);
-    const stashes = stashOrigins(local);
+    let stashes = [];
+    try { stashes = stashEntries(local); }
+    catch { console.error('Could not verify shared stashes'); }
     const processes = processSnapshot();
-    const options = { local, refs: [tip], otherTrees, stashes, processes, idleMs: null,
+    const options = { local, refs: [tip], otherTrees, stashes, processes, idleMs: null, now: Date.now(),
       registeredPaths: registeredRepositories(local.rootContext).directories, pluginPaths: livePluginTargets(local.rootContext) };
     for (const old of candidates) {
       const tree = otherTrees.find(row => row.path === old.path && row.branch === old.branch && row.head === old.head);
@@ -344,7 +367,7 @@ export const guards = [{
         continue;
       }
       const result = checkedRemoval(row, options);
-      console.error(result.action === 'removed' ? `Removed landed worktree ${row.path}`
+      console.error(result.action === 'removed' ? `Removed landed worktree ${row.path}${describeStashes(result)}`
         : `Kept worktree ${result.path}: ${result.reasons.join(', ')}`);
     }
   },

@@ -1,7 +1,7 @@
 ---
 name: git
 description: "The whole git CLI through Total Recall: sign-in from the auth store, guarded commits and pushes, undo, fleet state, and the intent behind every change."
-version: 2.4.0
+version: 2.4.1
 repo_scoped: false
 ---
 
@@ -61,10 +61,23 @@ whose origin fetch fails keeps all its worktrees. Use `--min-idle-hours` to
 change the six-hour threshold.
 
 Old, unused worktrees are eligible when all commits are reachable from the
-fetched default branch and the checkout has no changes, ignored files,
-associated stashes or active Git operations. Missing records are pruned
-individually when safe. A merge through `total-recall git` removes a clean,
-unused worktree whose branch just landed in the local default branch.
+fetched default branch and the checkout has no changes, protected ignored
+paths or unresolved Git operations. The sweep reports possibly stale
+operation markers and keeps the checkout. It leaves shared stashes in the
+repository and reports those recorded for a removed branch. It prunes missing
+records individually when safe. A merge through `total-recall git` removes a
+clean, unused worktree whose branch just landed in the local default branch.
+
+Ignored dependencies, build and cache directories, generated Total Recall
+indexes and Code Quality reports are disposable. The sweep also accepts
+regular ignored files that exactly match the same path in the primary checkout.
+Other ignored paths, including unique project documents and vault records,
+protect the checkout, and the report names up to five paths. To add a positive
+path glob relative to the checkout root, use
+`total-recall git config --add totalrecall.sweepDisposable 'tmp/generated-*/'`.
+Add `--global` for all repositories or repeat the setting for more patterns.
+A trailing slash matches directories only, and hidden components require an
+explicit dot.
 
 Automations applies the sweep at minute 23 of each hour on each node. The
 apply report is saved at `<global brain>/logs/git-worktree-sweep.json`. The

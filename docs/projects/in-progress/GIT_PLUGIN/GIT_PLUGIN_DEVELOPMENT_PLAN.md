@@ -62,3 +62,11 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 3. Declare the hourly per-node task and alert condition. Update the skill, README and release version.
 4. Test through real temporary repositories and the local configured gates. Verify the integrated owner revision and installed versions on the Mini, cloud and MacBook.
 5. Run and verify the real Mini sweep, reconcile every remaining registration and record disk readings and schedule receipts.
+
+## GIT-WORKTREE-02 — Implementation and release
+
+1. Verify the live keep rules, the shared stash contract, the aged Git marker, the detached origin comparison and the documented storage owners.
+2. Implement ignored-file eligibility, branch stash reporting and marker diagnostics for sweep and merge-triggered cleanup. Preserve the existing non-force Git checks.
+3. Exercise removal and preservation with real temporary repositories. Run the full suite and plugin-check on the Mac mini. Synchronize the package, lockfile, manifest and Git skill at 2.4.1.
+4. Land on the default branch, create the release tag and update the three existing global installs through their owning CLI. Verify installed versions, source identity, and the hourly task.
+5. Apply the verified release on the Mini, record the private JSON report and disk readings, and inspect current unmerged state.
