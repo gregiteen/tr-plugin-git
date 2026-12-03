@@ -54,3 +54,11 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 2. Run failing regressions for the global row plus a real linked worktree, mixed malformed rows, and Mesh exit 1 with structured partial results.
 3. Update the shared reader and command output. Validate Mesh replies without discarding peer partial results. Synchronize the owner runtime versions and Git skill.
 4. Run the regressions, whole owner suite and configured full gate in the isolated checkout. Run the candidate against the live registry and verify the registry and linked main dependency edits. Metaharness records the commit.
+
+## GIT-WORKTREE-01 — Implementation and release
+
+1. Extend Git fleet and share its worktree inspection with a new sweep operation.
+2. Add bounded origin checks, complete keep reasons, targeted no-force removal and a merge completion guard.
+3. Declare the hourly per-node task and alert condition. Update the skill, README and release version.
+4. Test through real temporary repositories and the local configured gates. Verify the integrated owner revision and installed versions on the Mini, cloud and MacBook.
+5. Run and verify the real Mini sweep, reconcile every remaining registration and record disk readings and schedule receipts.

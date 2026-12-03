@@ -73,3 +73,7 @@ GIT-DEFAULT-4. Preserve every safe code emitted by Decision's `run` command as a
 - Keep supported legacy JSON shapes and the registry-file fallback. Report each malformed row with its name or supplied path when available and its one-based row number.
 - Return valid repository results alongside errors in text and JSON for `fleet`, `where`, and `unmerged --registered`. Partial scans exit 1. Preserve existing results for valid repositories, missing folders and folders outside Git.
 - Keep reports from peers that return valid partial Git results through Mesh. Report failed commands and malformed replies as unavailable.
+
+## GIT-WORKTREE-01 — Automatic cleanup
+
+Report every registered linked worktree with branch, missing commit count, dirty file count, latest commit, process use, size and existence. Skip malformed registry rows with diagnostics. Sweep previews by default and requires explicit apply. Fetch the origin default branch before removing anything in a repository. Keep active, recent, dirty, unmerged, stashed, locked or uncertain trees. Prune absent stale records without losing detached commits. Keep all branch refs and use only non-force Git removal. When Git lands a branch through the plugin merge command, remove its clean, unused linked checkout in the same operation. Run hourly on each node through Automations and send notices only for worktrees older than seven days that retain unmerged or uncommitted changes. Ship the tested release to the Mini, cloud and MacBook and record the actual cleanup and disk evidence.
