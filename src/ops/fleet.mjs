@@ -1,55 +1,57 @@
-import { existsSync } from 'node:fs';
 import os from 'node:os';
 import { registeredPathState, registeredRepositories } from './_registry.mjs';
 import { failure, gitText, output, trJson } from './_support.mjs';
-import { inspectUnmerged } from './unmerged.mjs';
+import { checkoutContext, inspectTree, listWorktrees, processSnapshot } from './_worktree-inspection.mjs';
+import { defaultBranch, inspectUnmerged } from './unmerged.mjs';
 
 const STALE_MS = 30 * 24 * 60 * 60 * 1000;
 
-export function inspectRepository(directory, ctx, now = Date.now()) {
-  const local = { ...ctx, git: (args, options) => ctx.git(['-C', directory, ...args], options) };
+export function inspectRepository(directory, ctx, now = Date.now(), processes = processSnapshot()) {
+  const local = checkoutContext(ctx, directory);
   const errors = [];
   const report = { path: directory, dirty: null, unpushed: null, behind: null, diverged: null,
-    staleStashes: null, abandonedWorktrees: null, unmerged: null, upstream: null, errors };
+    staleStashes: null, abandonedWorktrees: null, worktrees: null, unmerged: null, upstream: null, errors };
   const get = args => {
     try { return gitText(local, args); } catch { errors.push(args[0]); return null; }
   };
-  const state = registeredPathState(directory, ctx);
+  const state = registeredPathState(directory, ctx, { includeBare: true });
   if (state === 'missing') return { ...report, error: 'Registered path does not exist' };
   if (state === 'not-a-repository') return { ...report, notRepository: true };
-  const status = get(['status', '--porcelain=v1', '-z']);
-  if (status !== null) report.dirty = status.length > 0;
-  const upstream = local.git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}']);
-  if (upstream.status === 0) {
-    report.upstream = upstream.stdout.trim();
-    const counts = get(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'])?.trim().match(/^(\d+)\s+(\d+)$/);
-    if (counts) { report.behind = Number(counts[1]); report.unpushed = Number(counts[2]); report.diverged = report.behind > 0 && report.unpushed > 0; }
-  } else {
-    // No upstream is unknown sync state, not zero unpushed commits.
-    report.upstreamStatus = 'unavailable';
-    if (!/no upstream configured|no such branch|does not point to a branch|unknown revision/i.test(upstream.stderr || '')) errors.push('upstream');
+  if (state === 'bare') report.bare = true;
+  else {
+    const status = get(['status', '--porcelain=v1', '-z']);
+    if (status !== null) report.dirty = status.length > 0;
+    const upstream = local.git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}']);
+    if (upstream.status === 0) {
+      report.upstream = upstream.stdout.trim();
+      const counts = get(['rev-list', '--left-right', '--count', '@{upstream}...HEAD'])?.trim().match(/^(\d+)\s+(\d+)$/);
+      if (counts) { report.behind = Number(counts[1]); report.unpushed = Number(counts[2]); report.diverged = report.behind > 0 && report.unpushed > 0; }
+    } else {
+      // No upstream is unknown sync state, not zero unpushed commits.
+      report.upstreamStatus = 'unavailable';
+      if (!/no upstream configured|no such branch|does not point to a branch|unknown revision/i.test(upstream.stderr || '')) errors.push('upstream');
+    }
   }
   const stashes = get(['stash', 'list', '--format=%H%x00%ct%x00%gs']);
   if (stashes !== null) report.staleStashes = stashes.split('\n').filter(Boolean).flatMap(row => {
     const [commit, timestamp, message] = row.split('\0');
     return Number(timestamp) * 1000 < now - STALE_MS ? [{ commit, timestamp: Number(timestamp), message }] : [];
   });
-  const trees = get(['worktree', 'list', '--porcelain', '-z']);
-  if (trees !== null) report.abandonedWorktrees = trees.split('\0\0').filter(Boolean).slice(1).flatMap(record => {
-    const fields = Object.fromEntries(record.split('\0').filter(Boolean).map(row => {
-      const i = row.indexOf(' '); return i < 0 ? [row, true] : [row.slice(0, i), row.slice(i + 1)];
-    }));
-    if (fields.locked) return [];
-    if (fields.prunable || !existsSync(fields.worktree)) return [{ path: fields.worktree, reason: 'missing-or-prunable' }];
-    const treeCtx = { ...ctx, git: (a, options) => ctx.git(['-C', fields.worktree, ...a], options) };
-    const state = treeCtx.git(['status', '--porcelain=v1', '-z']);
-    const last = treeCtx.git(['log', '-1', '--format=%ct']);
-    if (state.status !== 0 || last.status !== 0) { errors.push('worktree-inspection'); return []; }
-    return !state.stdout && Number(last.stdout.trim()) * 1000 < now - STALE_MS
-      ? [{ path: fields.worktree, reason: 'clean-with-old-head', candidate: true }] : [];
-  });
+  try {
+    const trees = listWorktrees(local).slice(1);
+    const base = trees.length ? defaultBranch(local) : null;
+    report.worktrees = trees.map(tree => inspectTree(tree, local, base?.refs, processes));
+    if (report.worktrees.some(tree => tree.errors.length) || (trees.length && (!base || !processes))) errors.push('worktree-inspection');
+    report.abandonedWorktrees = report.worktrees.flatMap(tree => {
+      if (tree.locked) return [];
+      if (tree.prunable || tree.exists === false) return [{ path: tree.path, reason: 'missing-or-prunable' }];
+      return tree.uncommitted === 0 && tree.lastCommitMs !== null && tree.lastCommitMs < now - STALE_MS
+        ? [{ path: tree.path, reason: 'clean-with-old-head', candidate: true }] : [];
+    });
+  } catch { errors.push('worktree-inspection'); }
   // Branches and worktrees holding work the default branch lacks (unmerged.mjs owns the rule).
   try {
+    if (report.bare) return report;
     const unmerged = inspectUnmerged(directory, ctx);
     if (unmerged.error) errors.push('unmerged'); else report.unmerged = unmerged.outstanding;
   } catch { errors.push('unmerged'); }
@@ -75,6 +77,8 @@ function containingCheckouts(directory, commit, ctx) {
 function localReport(ctx, commit) {
   const { directories, errors } = registeredRepositories(ctx);
   const repositories = [];
+  const now = Date.now();
+  const processes = commit ? null : processSnapshot();
   for (const directory of directories) {
     try {
       if (commit) {
@@ -85,13 +89,20 @@ function localReport(ctx, commit) {
         }
         repositories.push(containingCheckouts(directory, commit, ctx));
       } else {
-        const report = inspectRepository(directory, ctx);
+        const report = inspectRepository(directory, ctx, now, processes);
         repositories.push(report);
         if (report.error || report.errors.length) errors.push({ path: directory, error: report.error || report.errors.join(', ') });
       }
     } catch { errors.push({ path: directory, error: 'Repository inspection failed' }); }
   }
   return { node: os.hostname(), repositories, errors, observedAt: new Date().toISOString(), syncSource: 'local refs; no fetch' };
+}
+
+function worktreeLines(repo) {
+  return (repo.worktrees || []).map(tree => `    ${tree.path} (${tree.branch ?? 'detached HEAD'})` +
+    ` unmerged=${tree.unmergedCommits ?? 'unknown'} uncommitted=${tree.uncommitted ?? 'unknown'}` +
+    ` last-commit=${tree.lastCommitAt ?? 'unknown'} in-use=${tree.inUse ?? 'unknown'}` +
+    ` bytes=${tree.sizeBytes ?? 'unknown'} exists=${tree.exists ?? 'unknown'}`);
 }
 
 function validNodeReport(node, commit) {
@@ -142,9 +153,9 @@ async function run(args, ctx, where = false) {
     if (args.includes('--all-nodes') || where && !args.includes('--local')) nodes.push(...remoteReports(ctx, commit));
     const ok = nodes.every(node => !node.errors?.length);
     const result = { ok, ...(where ? { commit } : {}), nodes };
-    const lines = nodes.flatMap(node => [node.node, ...node.repositories.map(repo => repo.notRepository ? `  ${repo.path}: not a git repository` : where
-      ? `  ${repo.path}: ${repo.checkouts.length} checkouts; ${repo.refs.length} refs`
-      : `  ${repo.path}: dirty=${repo.dirty ?? 'unknown'} unpushed=${repo.unpushed ?? 'unknown'} behind=${repo.behind ?? 'unknown'} diverged=${repo.diverged ?? 'unknown'} stale-stashes=${repo.staleStashes?.length ?? 'unknown'} abandoned-worktrees=${repo.abandonedWorktrees?.length ?? 'unknown'} unmerged=${repo.unmerged ?? 'unknown'}`),
+    const lines = nodes.flatMap(node => [node.node, ...node.repositories.flatMap(repo => repo.notRepository ? [`  ${repo.path}: not a git repository`] : where
+      ? [`  ${repo.path}: ${repo.checkouts.length} checkouts; ${repo.refs.length} refs`]
+      : [`  ${repo.path}: dirty=${repo.dirty ?? 'unknown'} unpushed=${repo.unpushed ?? 'unknown'} behind=${repo.behind ?? 'unknown'} diverged=${repo.diverged ?? 'unknown'} stale-stashes=${repo.staleStashes?.length ?? 'unknown'} abandoned-worktrees=${repo.abandonedWorktrees?.length ?? 'unknown'} unmerged=${repo.unmerged ?? 'unknown'}`, ...worktreeLines(repo)]),
     ...(node.errors || []).map(e => e.row ? `  ${e.error}` : `  unavailable: ${e.path || node.node} (${e.error})`)]);
     output(ctx, result, lines.join('\n'));
     return ok ? 0 : 1;

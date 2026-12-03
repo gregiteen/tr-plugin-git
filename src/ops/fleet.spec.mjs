@@ -110,7 +110,10 @@ describe('fleet and where', () => {
 
     expect(await operations.fleet.run([], f.ctx)).toBe(0);
     expect(result()).toMatchObject({ ok: true, nodes: [{ repositories: [
-      { path: linked, dirty: true, unpushed: 1, unmerged: 2 },
+      { path: linked, dirty: true, unpushed: 1, unmerged: 2, worktrees: [{
+        path: linked, branch: 'feature', exists: true, unmergedCommits: 1, uncommitted: 1, inUse: false,
+        lastCommitAt: expect.any(String), sizeBytes: expect.any(Number),
+      }] },
     ], errors: [] }] });
 
     expect(await unmergedOperations.unmerged.run(['--registered'], f.ctx)).toBe(0);

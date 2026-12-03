@@ -87,9 +87,31 @@ The task `cli update --scheduled` runs daily on every node.
 ## Across the mesh
 
 ```bash
-total-recall git fleet --all-nodes    # dirty, unpushed, behind, diverged, stale stashes, abandoned worktrees, unmerged
+total-recall git fleet --all-nodes    # repository status and every linked worktree
 total-recall git where <commit>       # machines and checkouts that contain a commit
 ```
+
+## Automatic worktree cleanup
+
+```bash
+total-recall git worktree-sweep --json
+total-recall git worktree-sweep --apply --json
+```
+
+The sweep fetches the default branch advertised by each repository's origin.
+It removes a linked worktree when all of its commits are reachable from that
+branch, its files and commit are at least six hours old, and the checkout has
+no changes, ignored files, stashes associated with it or running processes.
+Use `--min-idle-hours` to set a different threshold. A failed fetch prevents
+any removal in that repository. The sweep keeps branch refs and individually
+prunes eligible missing-folder records. The JSON report names each kept
+worktree and its reasons, commits and changed paths.
+
+A merge through the Git plugin also removes a clean, unused linked checkout
+when its branch lands in the local default branch. Automations runs the sweep
+at minute 23 of each hour on each node. The apply report is
+`<global brain>/logs/git-worktree-sweep.json`. The scheduled run sends an
+operator notice when a worktree older than seven days still holds work.
 
 ## Unmerged work
 

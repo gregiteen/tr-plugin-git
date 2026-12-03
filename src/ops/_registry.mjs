@@ -12,7 +12,7 @@ export function registeredRepositories(ctx) {
   let rows;
   try { rows = repositoryRows(trJson(ctx, ['brain', 'list', '--json'])); } catch { /* Older brain list has no JSON mode. */ }
   if (!rows) {
-    const file = ctx.env?.GIT_PLUGIN_REGISTRY_FILE || path.join(ctx.env?.TR_GLOBAL_BRAIN || ctx.env?.TR_SECRETS_BRAIN || path.join(os.homedir(), '.agent', 'skills', 'total-recall'), 'config', 'project-registry.json');
+    const file = ctx.env?.GIT_PLUGIN_REGISTRY_FILE || path.join(ctx.env?.TR_GLOBAL_BRAIN_DIR || ctx.env?.TR_GLOBAL_BRAIN || path.join(os.homedir(), '.agent', 'skills', 'total-recall'), 'config', 'project-registry.json');
     rows = repositoryRows(JSON.parse(readFileSync(file, 'utf8')));
     if (!rows) throw new Error('Project registry has no repository list');
   }
@@ -38,8 +38,13 @@ export function registeredRepositories(ctx) {
 }
 
 /** A registered brain can be a plain folder. A missing path is a failure. */
-export function registeredPathState(directory, ctx) {
+export function registeredPathState(directory, ctx, { includeBare = false } = {}) {
   if (!existsSync(directory)) return 'missing';
   const inside = ctx.git(['-C', directory, 'rev-parse', '--is-inside-work-tree']);
-  return inside.status === 0 && String(inside.stdout).trim() === 'true' ? 'repository' : 'not-a-repository';
+  if (inside.status === 0 && String(inside.stdout).trim() === 'true') return 'repository';
+  if (includeBare && inside.status === 0) {
+    const bare = ctx.git(['-C', directory, 'rev-parse', '--is-bare-repository']);
+    if (bare.status === 0 && String(bare.stdout).trim() === 'true') return 'bare';
+  }
+  return 'not-a-repository';
 }
