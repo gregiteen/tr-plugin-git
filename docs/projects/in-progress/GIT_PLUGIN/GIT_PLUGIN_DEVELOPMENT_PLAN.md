@@ -70,3 +70,9 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 3. Exercise removal and preservation with real temporary repositories. Run the full suite and plugin-check on the Mac mini. Synchronize the package, lockfile, manifest and Git skill at 2.4.1.
 4. Land on the default branch, create the release tag and update the three existing global installs through their owning CLI. Verify installed versions, source identity, and the hourly task.
 5. Apply the verified release on the Mini, record the private JSON report and disk readings, and inspect current unmerged state.
+
+## GIT-HOME-01 — Sweep block and coverage test
+
+1. Reproduce the `record.mjs --home` failure and read the live preview fields.
+2. Add the coverage test and confirm that it fails by naming `worktree-sweep`.
+3. Author `ui/chunks/worktree-sweep.md`, validate it with `total-recall plugin chunks validate`, then run the focused test, `record.mjs . --home --json`, plugin-check and the owner suite on the Mac mini.

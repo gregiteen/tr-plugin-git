@@ -84,3 +84,9 @@ Report every registered linked worktree with branch, missing commit count, dirty
 - A repository stash does not veto removal. Reports show stashes whose recorded branch matches a removed linked branch, including a retrievable object ID.
 - Report operation markers older than 24 hours as possibly stale when no worktree use is detected. Keep trees with both current and possibly stale markers. Preserve the existing checks for unpushed commits, dirty files, active use, recency, locks and unverified safety. Report detached commit reachability against the verified origin default, separately from changes against the checkout’s own HEAD and index.
 - Release and verify the installed owner on the Mac mini, cloud and MacBook. Run a native non-force apply on the Mini and report removed and retained paths, keep reasons, outstanding commits and changes, and the before and after disk readings.
+
+## GIT-HOME-01 — Sweep block and coverage test
+
+- Ship one page block for `worktree-sweep` that explains preview and apply, binds only fields the live report returns, and follows the Copper Ledger design. It holds no paths, readings or other seeded values.
+- Every operation in `cli.subcommands` is bound by a page block. The owner suite fails when one is missing, and names it.
+- Acceptance: `record.mjs . --home --json` reports zero failures; the new owner test fails without the block and passes with it.
