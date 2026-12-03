@@ -162,9 +162,9 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 
 - [x] Audit live results, shared stash survival, storage ownership, operation markers and detached base.
 - [x] Implement and verify ignored-path eligibility, stash reporting and operation-marker diagnostics.
-- [ ] Run focused and full tests and plugin-check. Record the integrated revision and release 2.4.1.
-- [ ] Verify the Mac mini, cloud and MacBook installs and the scheduled task.
-- [ ] Apply the sweep and reconcile per-worktree and disk evidence.
+- [x] Run focused and full tests and plugin-check. Record the integrated revision and release 2.4.1.
+- [x] Verify the Mac mini, cloud and MacBook installs and the scheduled task.
+- [x] Apply the sweep and reconcile per-worktree and disk evidence.
 
 ### Action Log
 
@@ -197,3 +197,7 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - `2026-12-03T01:51Z` | Codex on Mac mini | GIT-WORKTREE-02 audit and plan | Installed preview kept 18 of 18. Temporary-repository stash apply recovered the original bytes after native worktree removal. Verified stale `REBASE_HEAD` and exact detached base. Core and application source distinguish generated projections from the application vault's durable runtime documents and event receipts. The first full-gate attempt found a live machine lock. The retry passed at baseline commit `6ad3a7a` with no findings. | `worktree-sweep --json`, Git probe, gate `b1ea0a92-4e93-4693-863c-ca057363edb3`
 
 - `2026-12-03T01:56Z` | Codex on Mac mini | Implemented the 2.4.1 sweep and verified the live preview | The initial focused run passed 23 of 24. Its future-clock test removed its own later fixture before that fixture had a marker. Corrected fixture order. `npm test` then passed 180 of 180 across 20 files and plugin-check passed. The installed preview completed with zero errors and removed the stash veto from every row. All 15 current worktrees still had other keep reasons. The two Core worktrees from the baseline and one other dispatch had independently disappeared by that scan. | `src/ops/worktree-sweep.spec.mjs`, `npm test`, `total-recall code-quality plugin-check`, `total-recall git worktree-sweep --json`
+
+- `2026-12-03T01:59Z` | Codex on Mac mini | Released Git 2.4.1 | The clean-source full gate passed `npm run test` with zero findings and skips. Plugin-check and the plugin-skill reuse check passed. The atomic push published `main` and annotated tag `v2.4.1`. Remote HEAD and the peeled tag matched `73e2bcffabc546428ab3a8325e3866223beb1e35`. | Gate `9ac4f389-bbd6-41e2-88d1-9ad21cd3beec`, `total-recall git ls-remote --symref`
+- `2026-12-03T02:01Z` | Codex on Mac mini | Verified the three installations | The Mac mini refreshed its existing shared owner link. The cloud node and MacBook updated their existing Git-sourced shared installs with the plugin manager. Six manifest, skill and sweep source files matched by SHA-256 on all three hosts. Each returned Git 2.4.1, declared the per-node hourly sweep, and had a running daemon. The Mini's previous scheduled receipt exited 0. Peer updaters retained their normal rollback snapshots. | `total-recall plugin info git`, Mesh exec, `total-recall automations show plugin-tasks:9a4ce93a91b565f24f3f`
+- `2026-12-03T02:02Z` | Codex on Mac mini | Applied the released sweep | Exit 0, 68 Git repositories inspected, 16 linked worktrees kept, zero removed or pruned, zero errors. Every worktree had a recorded protection. The detached checkout's HEAD matches the verified origin default with 100 local changes. The earlier stale `REBASE_HEAD` and its worktree were no longer present by the preview. Volume free space was 26,452,377,600 bytes before and 25,974,284,288 bytes after, with no space reclaimed by this sweep. The Git owner has one pre-existing two-commit route branch without a linked worktree. | `total-recall git worktree-sweep --apply --json`, private brain log `git-worktree-sweep-v2.4.1-manual-2026-12-03.json`, `total-recall git unmerged --json`
