@@ -44,7 +44,8 @@ export function worktreePlacement(root, file, linked = true) {
 }
 
 function below(root, file) {
-  return within(root, file) && !within(file, root);
+  const relative = path.relative(root, file);
+  return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 }
 
 function validName(name) {
