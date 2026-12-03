@@ -32,8 +32,19 @@ total-recall git where  # Machines and checkouts that contain a commit
 total-recall git why  # Blame one line plus the session, tracker item, decision and rules recorded when it was committed
 ```
 
-On macOS, `git cli update` verifies Homebrew Git through its formula prefix
-when Apple Git comes first on PATH. `git cli` reports the executable on PATH.
+Every git command works here: anything not listed above runs git itself with
+your arguments, git's hooks, output and exit status, signed in through the auth
+store as git's credential helper. The plugin's id and namespace are `git`, with
+no other name or alias, and its gate claims all raw git.
+
+`git cli` records the Git CLI's own metadata on each mesh node: version, path,
+install source, build options, latest upstream release, release notes and the
+time of the last check. Git is kept current on every node by the daily
+`cli update --scheduled` task, and drift is reported: `versions_behind` counts
+the upstream releases a node lacks, and `--all-nodes` marks a node whose check
+fails. On macOS, `git cli update` verifies Homebrew Git through its formula
+prefix when Apple Git comes first on PATH. `git cli` reports the executable on
+PATH.
 
 `git fleet`, `git where`, and `git unmerged --registered` scan unique absolute
 project paths and skip the global brain. A malformed row reports its row number
