@@ -95,6 +95,8 @@ describe('worktree root on real Git repositories', () => {
     expect(run('-C', 'nested', 'worktree', 'add', '-d', path.relative(nested, raw), 'main').status).toBe(0);
     expect(run('worktree', 'move', raw, outside).status).toBe(0);
     expect(run('worktree', 'remove', outside).status).toBe(0);
+    expect(run('worktree', 'add', '-qb', 'raw-branch', raw, 'main').status).toBe(0);
+    expect(run('worktree', 'remove', raw).status).toBe(0);
   });
 
   it('previews and moves dirty and detached worktrees, resolving repeated legacy names', () => {

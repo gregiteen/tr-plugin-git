@@ -107,8 +107,7 @@ export const operations = {
     usage: 'worktree-create <name> [--base <ref>] [--branch <new-branch> | --existing-branch <branch>] [--json]', run: run(create) },
 };
 
-const VALUE_FLAGS = new Set(['-b', '-B', '--reason']);
-const GIT_ADD_FLAGS = /^(?:-[dfq]+|--(?:no-)?(?:checkout|detach|guess-remote|lock|orphan|track|quiet|force|relative-paths)|--no-reason|--(?:reason|track)=.*|-[bB].+)$/;
+const GIT_ADD_FLAGS = /^(?:-[dfq]+|--(?:no-)?(?:checkout|detach|guess-remote|lock|orphan|track|quiet|force|relative-paths)|--no-reason|--(?:reason|track)=.*)$/;
 
 function addPathIndex(args) {
   let target = -1;
@@ -116,7 +115,9 @@ function addPathIndex(args) {
     const arg = args[i];
     if (arg === '--') return target === -1 ? i + 1 : target;
     if (arg === '-h' || arg === '--help') return -1;
-    if (VALUE_FLAGS.has(arg)) { i++; continue; }
+    const shortBranch = /^-[dfq]*[bB](.*)$/.exec(arg);
+    if (arg === '--reason' || shortBranch && !shortBranch[1]) { i++; continue; }
+    if (shortBranch) continue;
     if (!arg.startsWith('-')) { if (target === -1) target = i; continue; }
     if (!GIT_ADD_FLAGS.test(arg)) throw new Error('Cannot verify arguments for git worktree add');
   }
