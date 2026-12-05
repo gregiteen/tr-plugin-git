@@ -27,7 +27,7 @@ total-recall git diff --cached --json
 
 Check `cached: true` and `diffStat` for the local staged diff. An empty `diffStat` means no staged changes were reported.
 
-[Local CLI screenshot](docs/projects/in-progress/GIT_PLUGIN_QUICKSTART/quickstart.png) · [Project tracker](docs/projects/in-progress/GIT_PLUGIN_QUICKSTART/GIT_PLUGIN_QUICKSTART_PROJECT_TRACKER.md)
+[Local CLI screenshot](docs/projects/archived/GIT_PLUGIN_QUICKSTART/quickstart.png) · [Project tracker](docs/projects/archived/GIT_PLUGIN_QUICKSTART/GIT_PLUGIN_QUICKSTART_PROJECT_TRACKER.md)
 
 ### Practical workflow
 

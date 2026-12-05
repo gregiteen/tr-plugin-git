@@ -1,6 +1,6 @@
-# tr-plugin-git-sentinel Projects
+# tr-plugin-git Projects
 
-Project documentation and tracking for the `git-sentinel` plugin.
+Project documentation and tracking for the `git` plugin. The active project is `in-progress/TR_PLUGIN_GIT_MASTER`; `archived/` holds GIT_PLUGIN, GIT_PLUGIN_QUICKSTART and GIT_SENTINEL_CARD.
 
 ## One Active Project, By Rule
 
