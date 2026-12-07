@@ -29,6 +29,7 @@ total-recall git fleet  # Repository status and every linked worktree; --all-nod
 total-recall git worktree-root --json  # Node-local worktree location
 total-recall git worktree-create <name> --base <ref>  # Create under the node root
 total-recall git worktree-relocate --json  # Preview safe moves; use --apply to move eligible checkouts
+total-recall git worktree-remove <path> --if-landed  # Remove an owned linked worktree once clean, idle and landed
 total-recall git worktree-sweep --json  # Fetch origin and preview cleanup. Pass --apply to remove eligible worktrees.
 total-recall git unmerged  # Branches with commits not in the default branch, worktrees with uncommitted changes and detached worktrees holding commits on no branch; --registered for every registered repository
 total-recall git where  # Machines and checkouts that contain a commit
@@ -91,6 +92,38 @@ Automations applies the sweep at minute 23 of each hour on each node. The
 apply report is saved at `<global brain>/logs/git-worktree-sweep.json`. The
 scheduled run alerts when a worktree older than seven days still holds
 unmerged commits or uncommitted files.
+
+## Push, Publish, and Worktree Cleanup
+
+Follow this end-to-end workflow for every repository change:
+
+1. **Review before staging.** Read the active handoff and project tracker when
+   applicable. Check branch, upstream, working tree, and diff with
+   `total-recall git audit` and `total-recall git diff`. Review every change in
+   scope. Never stash dirty local files when syncing; reconcile and commit valid
+   changes directly.
+2. **Run quality gates.** Run the repository's configured tests and quality
+   gates before pushing. On shared hosts, check active work before launching a
+   full suite, run at most one full gate at a time, monitor the run, and verify
+   the actual output and exit status. Never push unfinished or unverified work.
+3. **Commit, push, publish, deploy, and propagate automatically.** Stage the
+   reviewed change set, commit with a specific message via
+   `total-recall git commit`, push the target branch (normally `main`) via
+   `total-recall git push`, and verify the remote ref. Never ask for permission
+   to push, publish, deploy, or propagate verified work: push to remote, publish
+   or deploy when the change calls for release, and propagate or reload updated
+   code and skills across all reachable mesh nodes automatically so checkouts
+   and nodes never drift from `origin/main`. (If running inside an isolated
+   Metaharness worker checkout where the harness owns committing and landing,
+   follow that checkout boundary.)
+4. **Clean up all worktrees so no code is stranded.** Keep linked worktrees and
+   side copies only while their jobs run. Once work is verified, land it into
+   the default branch (or report why it failed), confirm nothing remains
+   stranded with `total-recall git unmerged`, and remove finished worktrees
+   immediately via `total-recall git worktree-remove <path> --if-landed` or
+   `total-recall git worktree-sweep --apply --json` without waiting for
+   permission. Preserve another active job's in-use worktree, and reconcile any
+   dirty or unmerged worktree before removal.
 
 ## Owned Raw Commands
 
