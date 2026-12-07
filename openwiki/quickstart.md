@@ -1,44 +1,25 @@
 ---
+title: Git Plugin Quickstart
+description: Inspect a checkout and review staged changes with the Total Recall Git plugin.
 type: guide
-title: Quickstart
-description: A quick guide to navigating and using the OpenWiki system.
-tags: [guide, quickstart]
-sources:
-  - id: openwiki-source-4fac6d67bc4ae44403aedb90
-    resource: repo://plugin.json
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-generated: { by: "openwiki/0.7.3", at: "2026-11-05T02:30:16.819Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-13T03:01:24.127Z
+tags: [git, quickstart, diff, audit]
 ---
 
-# OpenWiki Quickstart
+# Git Plugin Quickstart
 
-Welcome to OpenWiki! This guide provides a quick overview of the system and helps you navigate its hierarchy.
+Install the plugin with `npx total-recall plugin install git`. From a local Git checkout, run the audit and staged diff with the installed CLI. [README](../README.md#install) · [CLI entry point](../cli.mjs)
 
-## Overview
+```sh
+total-recall git audit --json
+total-recall git diff --cached --json
+```
 
-OpenWiki is a structured documentation system designed to provide clear, organized, and easily navigable information. It is built to support both human readers and automated tools.
+In the audit, check `headState`, `branch`, `stagedFiles`, `unstagedFiles`, `untrackedFiles`, and `conflictedFiles`. `unpushedCommits` and `behindCommits` compare against the local upstream ref. A `null` count means the comparison is unavailable. In the diff, `cached: true` confirms the staged comparison and an empty `diffStat` means it produced no changes. Add `--patch` to return patch text in the `patch` field. [CLI entry point](../cli.mjs)
 
-## Getting Started
+`total-recall git --help` lists plugin operations. `total-recall git help <command>` opens Git's native help. For example, `total-recall git status --short` runs native Git status. [CLI dispatcher](../cli.mjs)
 
-1. **Explore the Wiki**: Use the navigation sidebar or the search functionality to find the information you need.
-2. **Read the Documentation**: Each page is designed to be self-contained and informative.
-3. **Contribute**: If you have permissions, you can contribute by editing existing pages or creating new ones.
-
-## Key Features
-
-- **Structured Content**: Pages are organized hierarchically for easy navigation.
-- **Searchable**: Quickly find what you need with the built-in search.
-- **Extensible**: Add new pages or sections as needed.
-
-## Next Steps
-
-<!-- openwiki: broken internal link [../architecture/overview.md] file "../architecture/overview.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- For a deeper dive into the system, check out the [Architecture Guide](../architecture/overview.md).
-<!-- openwiki: broken internal link [../contributing.md] file "../contributing.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- To learn how to contribute, read the [Contribution Guide](../contributing.md).
-
-Happy exploring!
+- [Git Home](architecture/git-home.md) for the repository panel and its controls.
+- [Git Operations Workflows](workflows/git-operations.md) for audit, identity, diff, and command routing.
+- [Linked Worktree Lifecycle](workflows/worktrees.md) for named creation, relocation, and cleanup.
+- [Git Hygiene](concepts/git-hygiene.md) and [Auth Store Integration](integrations/auth-store.md) for commit, push, and sign-in behavior.
+- [Documentation index](index.md) for the full page list.

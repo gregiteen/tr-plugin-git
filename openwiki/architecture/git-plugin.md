@@ -1,75 +1,22 @@
 ---
-type: plugin
 title: Git Plugin Architecture
-description: Overview of the Git plugin's architecture, including its core components, key flows, and integration points with Git.
-tags: [git, plugin, architecture]
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-13T03:01:24.127Z
-sources:
-  - id: openwiki-source-a533dedbdb425ee0853ea514
-    resource: repo://src/registry.spec.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-09T19:00:21.953Z" }
+description: How the Git plugin dispatches operations, wraps native Git, and declares its host entry points.
+type: architecture
+tags: [git, plugin, architecture, dispatch]
 ---
 
-## Overview
+# Git Plugin Architecture
 
-The Git plugin extends the Git CLI with additional functionality while maintaining compatibility with standard Git commands and workflows. It integrates with Git through a combination of passthrough commands, interceptors, and additional operations.
+The manifest declares plugin ID and CLI namespace `git`, package version `2.5.0`, and CLI handler `./cli.mjs`. Its raw-command gate maps Git invocations to `total-recall git <same git command and arguments>`. The package includes the CLI, implementation, manifest, design tokens, UI, and Git skill. It pins the SSSS CLI dependency to `0.14.8`. [Plugin manifest](../../plugin.json) · [Package manifest](../../package.json) · [Git skill](../../skills/git/SKILL.md)
 
-## Core Components
+## Dispatch
 
-### Passthrough Mechanism
+- `loadRegistry` loads sorted `.mjs` modules under `src/ops/`, excluding test and spec modules. Modules can export named operations and ordered guards. A duplicate operation name fails registry loading. An import failure registers an unavailable operation under the failed module's basename and allows other modules to load. [CLI dispatcher](../../cli.mjs) · [Registry tests](../../src/registry.spec.mjs)
+- The dispatcher handles `audit`, `identity`, `worktree-list`, `worktree-remove`, and `diff` with `--json` or `--base` in the CLI itself. It routes named feature operations such as `commit`, `auth`, and `worktree-create` to their modules. [CLI dispatcher](../../cli.mjs) · [Commit operation](../../src/ops/commit.mjs) · [Worktree root](../../src/ops/worktree-root.mjs)
+- The native path inherits terminal I/O and returns Git's exit status when Git runs. Before guards can refuse the command or rewrite its arguments. After guards receive the command status, and their errors are reported separately. These guard phases wrap native passthrough and registry feature execution. [CLI dispatcher](../../cli.mjs)
 
-The plugin dispatches unknown commands directly to Git using `execFileSync`, preserving the original Git behavior and exit status (repo://cli.mjs). Commands like `status`, `log`, and `branch` work as in standard Git.
+## Host entry points
 
-The passthrough feature supports:
+The manifest declares `audit` as the status command with a 60-second refresh interval and `unmerged --json` as the startup check with a 20-second timeout. Its per-node tasks run CLI maintenance and the worktree sweep. It also declares the repository Home panel and Auth session verification. [Plugin manifest](../../plugin.json)
 
-- Preserving Git's exit status and output
-- Maintaining Git's environment variables and configurations
-- Supporting Git's help system (`--help`, `-h` flags)
-
-### Registry System
-
-Operations and guards are loaded from a directory structure where each file defines exported operations and guards. The registry:
-
-- Refuses duplicate operation names
-- Isolates failures in individual modules
-- Provides fallback behavior for broken operations (repo://src/registry.spec.mjs)
-
-### Audit System
-
-The audit component collects repository state information, including:
-
-- HEAD state (branch, detached, unborn)
-- Worktree status (staged, unstaged, untracked, conflicted files)
-- Upstream tracking status
-
-It uses Git's porcelain format for reliable parsing and maintains accurate counts of changes (repo://cli.mjs).
-
-## Integration Points
-
-### Credential Management
-
-The plugin integrates with Git's credential helper system to manage authentication:
-
-- Credentials are stored securely and accessed through the helper interface
-- Credential operations are scoped to specific Git hosts
-- Machine-specific setup commands configure access for automation
-
-### Version Control Operations
-
-Key Git operations are extended with additional functionality:
-
-- Commits are validated against security rules and identity requirements
-- Push operations are guarded against force-push risks
-- Destructive operations are preceded by automatic snapshots
-- Conflict resolution incorporates intent and context awareness
-
-## Error Handling
-
-The plugin maintains robust error handling:
-
-- Failures in individual operations don't affect the entire system
-- Broken operations are automatically disabled and reported
-- Missing Git installations are detected early
-- Invalid repository states are identified and reported clearly
+See [Git Runtime Architecture](git-runtime.md), [Git Home](git-home.md), and [Fleet and Unmerged Work](../workflows/fleet.md) for the corresponding behavior.

@@ -1,76 +1,19 @@
 ---
-type: integration
 title: Auth Store Integration
-description: Secure integration with the auth store for managing Git credentials via the Git credential helper protocol.
-tags: [git, security, credentials]
-sources:
-  - id: openwiki-source-2ba257b966571aca4379a752
-    resource: repo://src/ops/auth.mjs
-  - id: openwiki-source-a4a626043ba2a9c9f827b238
-    resource: repo://src/ops/auth.spec.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T06:00:50.842Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-13T03:01:24.127Z
+description: How the Git credential helper maps HTTPS hosts to Auth keys and verifies their use.
+type: reference
+tags: [git, auth, credentials, https]
 ---
 
 # Auth Store Integration
 
-The auth store integration provides a secure way to manage Git credentials, particularly for HTTPS-based Git operations. It leverages the Git credential helper protocol to fetch and inject tokens without exposing them in the environment or command-line arguments.
+`total-recall git auth map <host> <KEY>` stores a host-to-key mapping in plugin state (`auth.json`). Hosts are normalized to lowercase and may include a port. The default mapping is `github.com` to `github_token`. The Auth plugin supplies the credential for the mapped key. [Auth implementation](../../src/ops/auth.mjs) · [Runtime state](../../src/lib/runtime.mjs)
 
-## Key Features
+## Credential helper
 
-1. **Credential Helper Protocol**:
-   - Supports the `get` action to fetch credentials.
-   - Silently ignores unsupported actions like `store` and `erase`.
+The Auth guard appends two Git configuration entries for each mapped HTTPS host using `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_n`, and `GIT_CONFIG_VALUE_n`. The first entry resets the helper list for that host. The second installs `!total-recall git credential-helper`. The helper reads a Git protocol request on stdin. It uses `total-recall auth secret get <KEY> --json` for mapped HTTPS hosts and returns `username=x-access-token`, the password, and `quit=true` on Git's protocol pipe. `store`, `erase`, unmapped hosts, and non-HTTPS requests produce no credential output. Failed reads or unusable values return `quit=true` and a fixed error. [Auth implementation](../../src/ops/auth.mjs) · [Auth tests](../../src/ops/auth.spec.mjs)
 
-2. **Token Management**:
-   - Tokens are fetched from an external auth store (e.g., `tr auth secret get`).
-   - Ensures tokens are valid and free of control characters before use.
+## Check or configure sign-in
 
-3. **Host Mapping**:
-   - Hosts (e.g., `github.com`) are mapped to specific token keys (e.g., `github_token`).
-   - Default mappings can be extended or overridden via a state store (`auth.json`).
-
-4. **Environment Configuration**:
-   - The `authGitEnv` function appends Git configuration to the environment, ensuring credentials are fetched securely.
-   - Preserves existing Git configurations and cleans up after itself.
-
-5. **Security and Error Handling**:
-   - Invalid or missing tokens result in silent failures or closed errors, preventing credential leakage.
-   - Logs probe events for debugging without exposing sensitive data.
-
-## Usage
-
-### Credential Helper
-The module implements the Git credential helper protocol. When Git requests credentials (e.g., for `https://github.com`), the helper:
-1. Validates the request (protocol must be `https` and host must be known).
-2. Fetches the token from the auth store.
-3. Outputs the credentials in the format Git expects:
-   ```plaintext
-   username=x-access-token
-   password=<token>
-   quit=true
-   ```
-
-### Environment Setup
-The `authGitEnv` function configures the environment for Git operations:
-```javascript
-const env = await authGitEnv(ctx);
-// Use `env` for Git operations
-```
-
-### Host Mapping
-To map a host to a token key:
-```javascript
-await operations.auth.run(['map', 'gitlab.example:8443', 'GITLAB_TOKEN'], ctx);
-```
-
-## Testing
-The module includes comprehensive tests to verify:
-- Correct credential output for valid requests.
-- Silent handling of unsupported actions.
-- Security measures like closed failures for invalid tokens.
-- Environment cleanup after operations.
-
-For more details, refer to the [source code](repo://src/ops/auth.mjs) and [tests](repo://src/ops/auth.spec.mjs).
+- `total-recall git auth status --json` checks the configured HTTPS `origin`, or `GIT_PLUGIN_AUTH_REMOTE` when set. The URL must exclude user information, query strings, and fragments. Verification requires a mapped key, a successful live `git ls-remote`, and a helper probe receipt for that check. A successful public read alone is insufficient. JSON reports `key_present`, `remote_read`, `credential_used`, `verified`, and `helper_wired` without the credential value. [Auth implementation](../../src/ops/auth.mjs)
+- `total-recall git auth setup` writes global helper entries for `https://github.com` and requires verified access to a private GitHub HTTPS repository. After verification it removes legacy global `gh auth git-credential` helper entries and the existing `~/.git-credentials` file, if present. If setup fails, it attempts to restore the previous GitHub helper entries. [Auth implementation](../../src/ops/auth.mjs)

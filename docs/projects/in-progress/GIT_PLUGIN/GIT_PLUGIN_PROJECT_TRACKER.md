@@ -7,6 +7,10 @@
 > **Based on audit**: GIT_PLUGIN_AUDIT.md (Complete)
 > **Predecessor**: GIT_SENTINEL_CARD (archived 2026-11-09; open items transferred below)
 
+## GIT-SCHED-01 follow-up — December 5 cloud updater source
+
+- [ ] **GIT-SCHED-01 cloud follow-up.** Identify the scheduled binary owner and verify an accurate cloud receipt after fixing source detection or classifying the binary as unmanaged.
+
 ## Phase 1
 - [x] P1.1 Commit as checked passthrough (A-003, R4). Module complete; 13 module specs pass. Protected dispatcher and legacy-spec blockers remain below.
 - [x] P1.2 Passthrough of every git command (A-102, R2)
@@ -217,3 +221,4 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - `2026-12-04T00:11Z` | Codex on Mac mini | Published and installed Git 2.5.0 serially | The clean release `d1bf5dd` passed `npm test -- --maxWorkers=2` with 189 passes in 21 files. Plugin-check returned zero errors and warnings. GitHub's default branch and peeled `v2.5.0` tag both matched the tested SHA. Refreshed the Mini's owner link, then installed the exact release on the cloud node and MacBook one at a time. Root readback returned `~/github/.worktrees` on the Mini, `/root/.worktrees` on cloud and `~/Github/.worktrees` on MacBook. The first peer invocation failed before SSH because a Mesh CLI consumer still imported the removed `brainDir` named export. The Mesh owner switched it to deferred access and passed the entrypoint regression and plugin check. Both peer installs then exited zero. | `npm test -- --maxWorkers=2`, `code-quality plugin-check --json`, `git ls-remote`, `plugin refresh --global`, authenticated Mesh install and root readback
 
 - `2026-12-04T00:28Z` | Codex on Mac mini | Verified Metaharness and applied relocation | Metaharness 0.5.34's `fix/shared-worktree-root` was published at `2aa57ef` with implementation `1de9d91`. The single-worker full suite ran 639 tests with 638 passes, one skip and zero failures. Plugin-check passed. The branch remains separate because the live load-admission job has overlapping changes. Claude Code's documented hooks are configured on the Mini. Codex documents its desktop Worktree root setting. The Mini preview found 13 candidates. Apply moved all 13 into the root with no errors, kept four already inside, kept five out-of-root worktrees in use and retained three missing registrations. Fleet verified all 13 destinations inside the root and labeled all eight outside entries. Fleet exited 1 because size or file activity could not be read for the active `land-a133` checkout, which was already inside. Unmerged still reports two unrelated Git branches and 14 unrelated Metaharness entries. | Private receipts `git-worktree-relocate-20261204T002627Z-preview.json`, `git-worktree-relocate-20261204T002627Z-apply.json`, `git-worktree-fleet-20261204T002627Z.json`, and `metaharness-0.5.34-shared-worktree-serial-20261204.log`
+- 2026-12-06T02:07:48Z — Codex updated the five project documents. Recorded the live cloud updater failure and the successful Mini schedule under existing GIT-SCHED-01.

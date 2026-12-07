@@ -1,4 +1,14 @@
-# Files
+---
+title: Git Architecture
+description: A map of command dispatch, runtime state, and the Git Home panel.
+type: overview
+tags: [git, architecture]
+---
 
-- [Git Plugin Architecture](git-plugin.md) - Overview of the Git plugin's architecture, including its core components, key flows, and integration points with Git.
-- [Git Runtime Architecture](git-runtime.md) - Runtime flow and integration of Git operations including authentication, commit guards, and undo functionality
+# Git Architecture
+
+- [Git Plugin Architecture](git-plugin.md) covers command dispatch, guards, and host declarations.
+- [Git Runtime Architecture](git-runtime.md) covers subprocesses, state, and undo.
+- [Git Home](git-home.md) covers the native repository panel and SSSS UI blocks.
+
+[Plugin manifest](../../plugin.json) · [CLI dispatcher](../../cli.mjs)

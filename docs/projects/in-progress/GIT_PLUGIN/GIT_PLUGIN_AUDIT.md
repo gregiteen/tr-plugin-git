@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Audit
 
+## GIT-SCHED-01 follow-up — December 5 cloud updater source
+
+The cloud `cli update --scheduled` receipt `plugin-tasks:c4a18f49399804df5188` exited 1 at 06:17 UTC and classified its Git install source as `other` with no supported updater. That day's Mac mini Git schedule succeeded. The cloud receipt does not identify the actual binary or package owner.
+
 ## GIT-WORKTREE-03 — One root per node (2026-12-03)
 
 Audit status: Complete. Git 2.4.1 passes arbitrary paths from both `worktree-create` and raw Git passthrough to Git. The sweep and fleet have no placement field. Git's porcelain lists this active dispatch in the system temp directory and Metaharness lists both a temp route and a sibling checkout. The existing .worktrees, Claude Code, and Codex directories were observed on the Mini. The live fleet inventory and baseline suite are running separately.

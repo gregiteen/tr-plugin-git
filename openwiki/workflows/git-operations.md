@@ -1,201 +1,40 @@
 ---
-type: workflow
 title: Git Operations Workflows
-description: Describes common Git operations and their workflows, including error handling and recovery procedures.
-tags: [git, workflow, repository]
-sources:
-  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
-    resource: repo://cli.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-12T20:37:27.692Z" }
+description: Inspect repository state, configured identity, and diffs through the Git plugin.
+type: guide
+tags: [git, audit, identity, diff, worktree]
 ---
 
 # Git Operations Workflows
 
-The Git plugin provides a set of operations for managing and auditing Git repositories. These operations include repository audits, identity checks, diff generation, and worktree management. Below is a detailed breakdown of each operation, including workflows and error handling.
+## Audit a checkout
 
-## Audit Operation
+`total-recall git audit --json` reads the current worktree with Git's porcelain status. The report includes `headState` (`branch`, `detached`, `unborn`, or `unknown`), the branch, dirty-file counts, stash count, last commit, errors, and an observation timestamp. Ahead and behind are measured against the local upstream tracking ref. When its state is unavailable, the counts are `null`. Missing Git and a directory outside a worktree return a failure. An essential status or HEAD check failure can still return a partial report with exit 1. [Audit implementation](../../cli.mjs)
 
-The `audit` operation collects a comprehensive report on the state of a Git repository. It checks:
+## Inspect identity
 
-- **Repository Status**: Whether the current directory is inside a Git worktree.
-- **Branch State**: The active branch, whether the HEAD is detached or unborn.
-- **Worktree Cleanliness**: Counts of staged, unstaged, untracked, and conflicted files.
-- **Upstream Status**: The relationship between the local branch and its upstream (tracking, none, gone, etc.).
-- **Stash Stack**: The number of stashed changes.
-- **Last Commit**: The most recent commit message and hash.
+`total-recall git identity --json` reports `user.name` and `user.email` with their Git config origins. It lists author-email counts from `git log` and totals commits attributed to the machine-email patterns recognized by the audit. Missing or machine-derived current configuration returns exit 1. Historical machine addresses are reported separately. [Identity implementation](../../cli.mjs)
 
-### Workflow
-1. **Run the Audit**: Execute the `audit` command to gather repository state.
-2. **Review Output**: Analyze the JSON output for issues like unclean worktrees or missing upstreams.
-3. **Resolve Issues**: Address flagged issues (e.g., commit staged changes, clean untracked files).
+## Compare changes
 
-### Example Output
-```json
-{
-  "branch": "main",
-  "headState": "branch",
-  "isClean": false,
-  "upstream": "origin/main",
-  "upstreamStatus": "tracking",
-  "unpushedCommits": 1,
-  "behindCommits": 0,
-  "stagedFiles": 2,
-  "unstagedFiles": 1,
-  "untrackedFiles": 0,
-  "conflictedFiles": 0,
-  "totalDirty": 3,
-  "stashCount": 0,
-  "lastCommit": "abc123 — Update README (2 hours ago)",
-  "errors": [],
-  "timestamp": "2023-10-01T12:00:00Z"
-}
+| Invocation | Comparison |
+| --- | --- |
+| `total-recall git diff --json` | Working tree against the index. |
+| `total-recall git diff --cached --json` | Index against Git's default staged base. |
+| `total-recall git diff --base <ref> --json` | Working tree against the resolved commit. |
+| `total-recall git diff --cached --base <ref> --json` | Index against the resolved commit. |
+
+The plugin form returns `diffStat` by default or `patch` with `--patch`. It also returns `ok`, `cached`, `base` (the supplied ref or `null`), and `timestamp`. It disables external diff and text conversion and fails if the requested base cannot be resolved as a commit. Plain `diff` without `--json` or `--base` runs native Git with the supplied options. [Diff implementation](../../cli.mjs)
+
+## Move from inspection to action
+
+```sh
+total-recall git worktree-list --json
+total-recall git worktree-root --json
+total-recall git worktree-create review --base HEAD --json
+total-recall git worktree-remove /absolute/path/to/review --if-landed --json
 ```
 
-### Error Handling
-- **Missing Git Executable**: Returns an error if Git is not installed or not found in the PATH.
-- **Invalid Repository**: Returns an error if the current directory is not a Git repository.
+The inventory returns the current checkout path and registered records. A branch, detached marker, lock, or prunable marker appears when present in Git's output. Creation accepts a name. Removal accepts the registered path reported by listing or creation. See [Linked Worktree Lifecycle](worktrees.md) for eligibility and placement. [Worktree commands](../../cli.mjs) · [Worktree creation](../../src/ops/worktree-root.mjs)
 
----
-
-## Identity Operation
-
-The `identity` operation checks the configured Git identity (name and email) and scans the repository's commit history for machine-derived email addresses (e.g., `user@hostname.local`).
-
-### Workflow
-1. **Run the Identity Check**: Execute the `identity` command to verify Git identity settings.
-2. **Review Findings**: Check for machine-derived emails or misconfigured identities.
-3. **Update Configuration**: Correct identity settings in the Git config if needed.
-
-### Example Output
-```json
-{
-  "name": {
-    "value": "John Doe",
-    "source": "file:/path/to/.gitconfig"
-  },
-  "email": {
-    "value": "john.doe@example.com",
-    "source": "file:/path/to/.gitconfig"
-  },
-  "ok": true,
-  "findings": [],
-  "history": [
-    {
-      "email": "john.doe@example.com",
-      "commits": 10,
-      "machine": false
-    }
-  ],
-  "machineCommits": 0
-}
-```
-
-### Error Handling
-- **Invalid Identity**: Returns an error if the identity is not configured or uses a machine-derived email.
-
----
-
-## Diff Operation
-
-The `diff` operation generates a diff between the working directory and the index, or between the working directory and a specified base commit. It supports:
-
-- **Patch Mode**: Shows the full diff with changes.
-- **Stat Mode**: Shows a summary of changes.
-- **Cached Mode**: Shows changes staged for commit.
-
-### Workflow
-1. **Generate Diff**: Execute the `diff` command with desired options (e.g., `--patch`, `--stat`).
-2. **Review Changes**: Analyze the diff output for unintended changes.
-3. **Commit or Revert**: Stage and commit changes or revert unwanted modifications.
-
-### Example Output
-```json
-{
-  "ok": true,
-  "patch": "diff --git a/file.txt b/file.txt\nindex abc123..def456 100644\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-old content\n+new content",
-  "cached": false,
-  "base": "HEAD",
-  "timestamp": "2023-10-01T12:00:00Z"
-}
-```
-
-### Error Handling
-- **No Changes**: Returns an empty diff if no changes are detected.
-- **Invalid Base**: Returns an error if the specified base commit does not exist.
-
----
-
-## Worktree Operations
-
-The plugin supports managing Git worktrees:
-
-1. **worktree-list**: Lists all registered worktrees for the repository.
-2. **worktree-create**: Creates a new worktree linked to a specific commit.
-3. **worktree-remove**: Removes a worktree (optionally forcing removal of dirty worktrees).
-
-### Workflow
-1. **List Worktrees**: Use `worktree-list` to view existing worktrees.
-2. **Create Worktree**: Use `worktree-create` to set up a new worktree for a feature branch or bugfix.
-3. **Remove Worktree**: Use `worktree-remove` to clean up unused worktrees.
-
-### Example Output
-```json
-{
-  "ok": true,
-  "worktrees": [
-    {
-      "path": "/path/to/main",
-      "head": "abc123",
-      "branch": "main",
-      "bare": false,
-      "detached": false,
-      "locked": false,
-      "prunable": false
-    },
-    {
-      "path": "/path/to/feature",
-      "head": "def456",
-      "detached": true,
-      "bare": false,
-      "locked": false,
-      "prunable": false
-    }
-  ]
-}
-```
-
-### Error Handling
-- **Dirty Worktree**: Returns an error if attempting to remove a worktree with uncommitted changes (unless `--force` is used).
-- **Invalid Path**: Returns an error if the specified worktree path does not exist.
-
----
-
-## Passthrough Mode
-
-Any Git command not explicitly handled by the plugin (e.g., `git pull`, `git commit`) is passed through to the native Git executable. This ensures compatibility with all standard Git commands.
-
-### Workflow
-1. **Execute Command**: Run the desired Git command through the plugin.
-2. **Review Output**: Handle the output as you would with native Git.
-
-### Error Handling
-- **Command Failure**: Returns the same error messages as the native Git executable.
-
----
-
-## Configuration
-
-The plugin respects Git's standard configuration (e.g., `user.name`, `user.email`) and environment variables (e.g., `GIT_AUTHOR_NAME`, `GIT_COMMITTER_EMAIL`).
-
-## Usage
-
-```bash
-total-recall git audit
-total-recall git identity
-total-recall git diff --json --patch
-total-recall git worktree-list
-total-recall git worktree-create /path/to/new-worktree --base HEAD
-total-recall git worktree-remove /path/to/worktree --force
-```
-
-For more details, run `total-recall git --help`.
+Commands such as `log`, `status`, and `pull` take the native Git route. `commit` is a checked operation, and native commands such as `push` and `worktree add` can be guarded. `total-recall git --help` lists plugin operations and `total-recall git help <command>` delegates help to Git. See [Git Hygiene](../concepts/git-hygiene.md) for the publication rules. [CLI dispatcher](../../cli.mjs)

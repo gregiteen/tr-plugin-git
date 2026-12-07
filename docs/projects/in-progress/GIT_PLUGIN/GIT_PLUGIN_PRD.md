@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Product Requirements
 
+## GIT-SCHED-01 follow-up — December 5 cloud updater source
+
+A scheduled Git run must identify the selected binary and its supported update source. An intentionally unmanaged binary reports actionable status, and supported host updates record the binary version and actual outcome.
+
 ## GIT-WORKTREE-03 — Shared placement
 
 Require one node-local root for managed worktrees, with a name-only create command and machine-readable root and path. Guard raw Git worktree additions against paths outside the root. Keep move and remove available. Label every linked checkout in fleet and sweep, including those created independently by a desktop app. Relocation previews by default, preserves contents and refs through non-force Git move, and leaves active, operation-blocked, conflicting, stale, and unverified entries with reasons. Provide a safe job-end removal operation for Metaharness. Configure the native tools through their respective settings when supported.

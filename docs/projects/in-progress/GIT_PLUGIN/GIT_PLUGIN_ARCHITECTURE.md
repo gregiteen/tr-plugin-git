@@ -1,5 +1,9 @@
 # GIT_PLUGIN — Architecture
 
+## GIT-SCHED-01 follow-up — December 5 cloud updater source
+
+The Git plugin owns binary discovery and updater selection. Core supplies the daemon environment. Prove the running cloud task's binary and PATH before attributing the cloud failure to the earlier Mini PATH issue.
+
 ## GIT-WORKTREE-03 — Root and lifecycle ownership
 
 Use global Git config `totalrecall.worktreeRoot` because it is readable without a repository and scoped to the local user account. Default to the user's home `.worktrees` for a stable result across repositories and set the approved repository-parent root explicitly on each node. Resolve repository identity from the primary checkout in Git's worktree list. Plan paths with physical ancestors to handle symlinks and reject escapes. Commands and reports share that resolver. Report placement separately from sweep eligibility. Relocation rechecks the registration, process evidence and Git operation markers before Git moves the directory. Git owns Metaharness's conditional non-force removal and keeps branch refs.

@@ -1,40 +1,24 @@
 ---
-type: architecture  
 title: Git Runtime Architecture
-description: Runtime flow and integration of Git operations including authentication, commit guards, and undo functionality
-tags: [git, runtime, operations]
-sources:
-  - id: openwiki-source-98c67528265205c4d8160cc2
-    resource: repo://src/lib/runtime.mjs
-  - id: openwiki-source-2ba257b966571aca4379a752
-    resource: repo://src/ops/auth.mjs
-  - id: openwiki-source-b36ce01cbd7b1f8ffe5f1dac
-    resource: repo://src/ops/commit.mjs
-generated: { by: "openwiki/0.7.3", at: "2026-11-10T06:00:50.842Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-13T03:01:24.127Z
+description: How Git subprocesses, host-provided state, guarded commits, and undo snapshots work.
+type: architecture
+tags: [git, runtime, state, undo]
 ---
 
-The Git runtime architecture handles core Git operations while enforcing security and consistency through a layered plugin model.
+# Git Runtime Architecture
 
-## Authentication Flow  
+Native passthrough runs Git with inherited terminal I/O. The CLI's audit, diff, and worktree reads capture Git output with `LC_ALL=C`, `GIT_OPTIONAL_LOCKS=0`, and `GIT_TERMINAL_PROMPT=0`, with a 15-second timeout and 64 MiB output buffer. Feature operations receive the working directory, environment, JSON setting, and a Git subprocess function. [CLI dispatcher](../../cli.mjs)
 
-Authentication integrates with Git's credential helper system:
-- Maps hosts to auth keys stored securely [repo://src/ops/auth.mjs#L15-L23]  
-- Sets up global Git config to use the plugin's credential helper [repo://src/ops/auth.mjs#L122-L155]
-- Verifies HTTPS remotes and removes plaintext credentials [repo://src/ops/auth.mjs#L172-L185]
+## Host state and commits
 
-## Commit Guards
+Operations that use persistent plugin state require an absolute `TR_PLUGIN_STATE_DIR`. They load the host's `PluginStateStore` from `TR_PACKAGE_ROOT` when supplied and validate the package name `total-recall-brain`. Without that override, they resolve the installed package. State files use the `git` owner. The commit-context ledger is keyed by a hash of the repository's Git common directory, so linked checkouts share commit context. [Runtime state](../../src/lib/runtime.mjs) · [Guard support](../../src/ops/_support.mjs) · [Commit context](../../src/lib/context.mjs)
 
-Commit operations enforce validation rules:
-- Requires properly configured user identity [repo://src/ops/commit.mjs#L5-L12]
-- Blocks commits with unresolved conflicts or detached HEAD [repo://src/ops/commit.mjs#L13-L25]
-- Inherits terminal for interactive editors while applying credential guards [repo://src/ops/commit.mjs#L37-L45]
+The `commit` operation checks configured and effective author and committer identity, symbolic HEAD, and the unmerged index. It runs Git with inherited I/O for editors and hooks and with the Auth credential-helper configuration. See [Git Hygiene](../concepts/git-hygiene.md) for the publication guards and [Commit Context and Conflict Resolution](../workflows/commit-context.md) for the post-commit ledger. [Commit operation](../../src/ops/commit.mjs) · [Auth implementation](../../src/ops/auth.mjs)
 
-## Runtime Integration
+## Undo snapshots
 
-The runtime system integrates Git operations with the Total Recall platform:
-- Maintains isolated state stores per plugin [repo://src/lib/runtime.mjs#L12-L25]
-- Provides secure execution of Git commands [repo://src/lib/runtime.mjs#L31-L40]
-- Handles JSON results and output formatting consistently [repo://src/lib/runtime.mjs#L45-L50]
+The undo guard recognizes `reset --hard`, path checkout with `--`, `restore`, non-preview `clean`, forced branch deletion, `stash drop` and `stash clear`, `rebase`, `filter-branch`, and `update-ref -d`. It records HEAD, refs, stash entries, and working-tree data before the command. Ignored files are included in snapshots for `clean` with `-x` or `-X`. Git objects used for recovery are pinned under `refs/git-plugin/undo/`. The guard refuses the destructive command if it cannot save a snapshot. [Undo implementation](../../src/ops/undo.mjs)
+
+The usual snapshot uses `git stash create` for tracked changes. When that fails with unmerged index entries present, the plugin snapshots tracked working-tree content through a private index. This fallback recovers file content only. The original conflict stages and merge state are outside the snapshot. Other stash failures still prevent the command. [Undo implementation](../../src/ops/undo.mjs) · [Undo tests](../../src/ops/undo.spec.mjs)
+
+`total-recall git undo --list --json` lists snapshots for the current repository and worktree. `total-recall git undo <event>` restores a selected snapshot, first saving the current state. With no event ID, it selects the latest unused snapshot taken for a command other than `undo`. Restoration resets refs and HEAD, applies any saved stash with its index, copies saved file content, and reconstructs the stash stack. [Undo implementation](../../src/ops/undo.mjs)

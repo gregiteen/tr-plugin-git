@@ -1,5 +1,10 @@
 # GIT_PLUGIN — Development Plan
 
+## GIT-SCHED-01 follow-up — December 5 cloud updater source
+
+1. Inspect the exact daemon binary, PATH, and package ownership through the Git owner. Compare the installed source against GIT-SCHED-01 coverage.
+2. Correct supported updater detection or explicitly report unmanaged status, preserving approved package boundaries. Verify the next live cloud slot against the identified binary and version.
+
 ## GIT-WORKTREE-03 — Implementation and delivery
 
 1. Implement root, safe name and path resolution, raw addition guard, and structured create, including attached and existing branch forms for the Metaharness caller.

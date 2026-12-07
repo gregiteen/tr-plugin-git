@@ -1,3 +1,13 @@
-# Files
+---
+title: Git Integrations
+description: Git's integrations with the Auth store and the node's Git installer.
+type: overview
+tags: [git, integrations]
+---
 
-- [Auth Store Integration](auth-store.md) - Secure integration with the auth store for managing Git credentials via the Git credential helper protocol.
+# Git Integrations
+
+- [Auth Store Integration](auth-store.md) covers HTTPS credential mapping, verification, and setup.
+- [Git CLI Maintenance](cli-maintenance.md) covers version checks, installers, and scheduled updates.
+
+[Plugin manifest](../../plugin.json)
