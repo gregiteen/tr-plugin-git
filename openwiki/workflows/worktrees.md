@@ -22,6 +22,8 @@ The plugin reads `totalrecall.worktreeRoot` from global Git config without inclu
 
 The native `total-recall git worktree add` path is guarded too. Its destination must resolve strictly beneath the configured root. The guard resolves relative destinations from Git's effective `-C` directory and preserves recognized Git options. Fleet and sweep report root placement even for worktrees created elsewhere. [Root guard](../../src/ops/worktree-root.mjs) · [Fleet](../../src/ops/fleet.mjs) · [Sweep](../../src/ops/worktree-sweep.mjs)
 
+For an external worktree volume, create the dedicated directory on the mounted volume, set the global root to that directory, and set `totalrecall.worktreeRequireExternal` to `true`. The plugin requires the root to exist on a different filesystem from the home directory; it does not create a replacement root on the internal disk if the volume is missing. These are host-local Git settings, not repository settings.
+
 ## Relocate existing worktrees
 
 `total-recall git worktree-relocate --json` previews moves from outside the root, scanning registered repositories plus the current directory and deduplicating by Git common directory. It prefers the original directory name under the managed layout and can choose a hash-suffixed destination when needed. With `--apply`, it rechecks registration, process use, operation markers, and destination before running non-forced `git worktree move`. This preserves edits, branch refs, and detached HEADs when Git moves the checkout. [Relocation implementation](../../src/ops/worktree-relocate.mjs)
@@ -41,6 +43,10 @@ A live checkout is eligible when the tip is reachable, the tree has no local cha
 Ignored dependencies, build and cache directories, generated Total Recall indexes, Code Quality reports, and regular `.DS_Store` files qualify as disposable under the built-in rules. An ignored regular file also qualifies when its bytes match the same path in the primary checkout. To mark other generated paths as disposable, add a positive repository-relative pattern such as `total-recall git config --add totalrecall.sweepDisposable 'tmp/generated-*/'`. A trailing slash limits a pattern to directories. Remaining ignored paths protect the checkout, and the report includes their count and up to five paths. Shared stash entries alone leave the checkout eligible for cleanup. Removed branch rows list matching stash selectors, object IDs, and descriptions. [Ignored-path handling](../../src/ops/_worktree-ignored.mjs) · [Sweep implementation](../../src/ops/worktree-sweep.mjs)
 
 Apply saves `<global brain>/logs/git-worktree-sweep.json` with reasons, placements, and the observed commits and changes. The manifest declares `worktree-sweep --apply --scheduled --json` at `23 * * * *` with `per-node` placement. In scheduled mode, the sweep attempts an operator alert when an existing kept checkout older than seven days has uncommitted changes or verified unmerged commits. An incomplete scheduled report has `status: "review"` and exits 2 after reporting coverage. [Sweep implementation](../../src/ops/worktree-sweep.mjs) · [Plugin manifest](../../plugin.json)
+
+### Independent checkout detection
+
+The same sweep reports distinct Git common directories whose origin fingerprints match. Configure additional directories to inventory with `total-recall git config --global --add totalrecall.checkoutScanRoot /absolute/repository-parent`. Direct child repositories in these directories are detection-only; no independent checkout is deleted. Reports contain the matching paths and a fingerprint, not remote credentials. Linked worktrees sharing a common Git directory are not duplicate clones.
 
 ## Claude Code lifecycle hooks
 

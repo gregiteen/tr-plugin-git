@@ -54,6 +54,19 @@ describe('worktree root on real Git repositories', () => {
     expect(json('worktree-root')).toEqual({ ok: true, root: path.join(sandbox, '.worktrees'), source: 'default' });
   });
 
+  it('fails closed when a required external worktree volume is absent or on the home volume', () => {
+    f.g('config', '--global', 'totalrecall.worktreeRequireExternal', 'true');
+    expect(run('worktree-create', 'missing-volume').status).toBe(1);
+    expect(existsSync(root)).toBe(false);
+    mkdirSync(root);
+    const result = run('worktree-create', 'internal-volume');
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('External worktree volume is unavailable');
+    expect(existsSync(parent)).toBe(false);
+    f.g('config', '--global', 'totalrecall.worktreeRequireExternal', 'false');
+    expect(run('worktree-create', 'allowed').status).toBe(0);
+  });
+
   it('creates detached, new-branch and existing-branch worktrees by name', () => {
     expect(json('worktree-create', 'first pass', '--base', 'main')).toMatchObject({
       path: path.join(parent, 'first pass'), head, detached: true,

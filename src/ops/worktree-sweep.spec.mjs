@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
 import { HOUR_MS } from './_worktree-inspection.mjs';
-import { operations, staleWorktrees, sweepWorktrees } from './worktree-sweep.mjs';
+import { operations, originFingerprint, staleWorktrees, sweepWorktrees } from './worktree-sweep.mjs';
 
 describe('linked worktree cleanup on real repositories', () => {
   let f;
@@ -60,6 +60,27 @@ describe('linked worktree cleanup on real repositories', () => {
     expect(f.g('show-ref', '--verify', 'refs/heads/feature')).toContain('refs/heads/feature');
     expect(f.g('worktree', 'list', '--porcelain')).toContain(`worktree ${f.cwd}\n`);
     expect(f.g('for-each-ref', 'refs/total-recall/worktree-sweep')).toBe('');
+  });
+
+  it('reports independent clones of the same origin but does not delete them', () => {
+    const clone = path.join(f.cwd, 'independent-clone');
+    f.g('clone', '-q', path.join(f.cwd, 'remote.git'), clone);
+    f.env.GIT_PLUGIN_TEST_REPOS = JSON.stringify([f.cwd, clone]);
+    const report = sweep({ apply: true });
+    expect(report.duplicateCheckouts).toEqual([{
+      originFingerprint: expect.stringMatching(/^[a-f0-9]{64}$/),
+      paths: [f.cwd, clone].sort(), action: 'review-only',
+    }]);
+    expect(existsSync(clone)).toBe(true);
+    f.env.GIT_PLUGIN_TEST_REPOS = JSON.stringify([f.cwd]);
+    f.env.GIT_CONFIG_GLOBAL = path.join(f.cwd, 'test-gitconfig');
+    f.g('config','--global','--add','totalrecall.checkoutScanRoot',f.cwd);
+    expect(sweep({apply:true}).duplicateCheckouts).toEqual(report.duplicateCheckouts);
+    expect(existsSync(clone)).toBe(true);
+    expect(originFingerprint('https://token@github.com/Example/Repo.git', f.cwd))
+      .toBe(originFingerprint('git@github.com:example/repo.git', f.cwd));
+    expect(originFingerprint('ssh://git@example.com:2222/a/b', f.cwd))
+      .not.toBe(originFingerprint('git@example.com:a/b', f.cwd));
   });
 
   it('keeps unmerged work, even if it has reached local main and a synthetic remote tracking ref', () => {
