@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixture } from '../../test/phase2-fixtures.mjs';
-import { checkRules, machineEmail } from './rules.mjs';
+import { checkRules, machineEmail, githubRepository } from './rules.mjs';
 import { spawnSync } from 'node:child_process';
 // Commit through the real CLI: the registry runs every guard, then the plugin's checked commit.
 const CLI = new URL('../../cli.mjs', import.meta.url).href;
@@ -13,7 +13,7 @@ const viaCli = (f, args) => spawnSync(process.execPath, ['--input-type=module', 
 describe('repository rules', () => {
   let f;
   beforeEach(() => { f = fixture(); f.commit(); vi.spyOn(console, 'log').mockImplementation(() => {}); vi.spyOn(console, 'error').mockImplementation(() => {}); });
-  afterEach(() => { f.cleanup(); vi.restoreAllMocks(); });
+  afterEach(() => { f.cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
   it('rejects workflow files and accepts their removal', async () => {
     mkdirSync(path.join(f.cwd, '.github', 'workflows'), { recursive: true });
     f.write('.github/workflows/check.yml', 'name: prohibited'); f.g('add', '.github');
@@ -22,19 +22,54 @@ describe('repository rules', () => {
     expect(await checkRules(['commit'], f.ctx)).toBeUndefined();
   });
   it('blocks project records only in public repositories and uses a verified cache on outage', async () => {
-    f.g('remote', 'add', 'origin', 'https://example.invalid/repo.git');
+    f.g('remote', 'add', 'origin', 'https://github.com/fixture/repo.git');
     mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
     f.write('docs/projects/tracker.md', 'internal'); f.g('add', 'docs');
-    f.env.GIT_PLUGIN_TEST_VISIBILITY = 'PUBLIC';
+    f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({github_token:'fixture-token'});
+    const api = vi.fn(async () => ({ok:true, json: async () => ({full_name:'fixture/repo',visibility:'public'})}));
+    vi.stubGlobal('fetch', api);
     expect((await checkRules(['commit'], f.ctx)).refuse).toContain('public repository');
     f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
     expect((await checkRules(['commit'], f.ctx)).refuse).toContain('public repository');
     delete f.env.GIT_PLUGIN_TEST_SERVICE_FAIL;
-    f.env.GIT_PLUGIN_TEST_VISIBILITY = 'PRIVATE';
+    api.mockImplementation(async () => ({ok:true, json: async () => ({full_name:'fixture/repo',visibility:'private'})}));
     expect(await checkRules(['commit'], f.ctx)).toBeUndefined();
+    expect(api).toHaveBeenCalledWith('https://api.github.com/repos/fixture/repo', expect.objectContaining({redirect:'error',headers:expect.objectContaining({Authorization:'Bearer fixture-token'})}));
+    f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
+    expect((await checkRules(['commit'], f.ctx)).refuse).toContain('Cannot verify');
+  });
+  it('rejects arbitrary hosts and credential-bearing URLs without calling Auth or the API', async () => {
+    expect(githubRepository('git@github.com:fixture/repo.git')).toEqual({owner:'fixture',name:'repo'});
+    expect(githubRepository('https://github.com.evil.test/fixture/repo')).toBeNull();
+    expect(githubRepository('https://token@github.com/fixture/repo')).toBeNull();
+    expect(githubRepository('https://github.com/fixture/../repo')).toBeNull();
+    f.g('remote', 'add', 'origin', 'https://example.invalid/repo.git');
+    mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
+    f.write('docs/projects/a', 'internal'); f.g('add', 'docs');
+    const api = vi.fn(); vi.stubGlobal('fetch', api);
+    expect((await checkRules(['commit'], f.ctx)).refuse).toContain('Cannot verify');
+    expect(api).not.toHaveBeenCalled();
+  });
+  it('checks the actual push destination rather than a private origin', async () => {
+    f.g('remote','add','origin','https://github.com/fixture/repo.git');
+    mkdirSync(path.join(f.cwd,'docs','projects'),{recursive:true});
+    f.write('docs/projects/a','internal'); f.g('add','docs'); f.g('commit','-qm','private docs');
+    const head = f.g('rev-parse','HEAD').trim();
+    const native = f.ctx.git;
+    f.ctx.git = (args, options) => {
+      if (args[0] === 'push') return {status:0,stdout:'To https://github.com/fixture/public.git\n*\trefs/heads/main:refs/heads/main\t[new branch]\n'};
+      if (args[0] === 'ls-remote') return {status:0,stdout:''};
+      return native(args,options);
+    };
+    f.env.GIT_PLUGIN_TEST_SECRETS = JSON.stringify({github_token:'fixture-token'});
+    const api = vi.fn(async () => ({ok:true,json:async()=>({full_name:'fixture/public',visibility:'public'})}));
+    vi.stubGlobal('fetch',api);
+    expect((await checkRules(['push','other','main'],f.ctx)).refuse).toContain('public repository');
+    expect(api.mock.calls[0][0]).toBe('https://api.github.com/repos/fixture/public');
+    expect(f.g('rev-parse','HEAD').trim()).toBe(head);
   });
   it('refuses unknown visibility without a cache', async () => {
-    f.g('remote', 'add', 'origin', 'https://example.invalid/repo.git');
+    f.g('remote', 'add', 'origin', 'https://github.com/fixture/repo.git');
     mkdirSync(path.join(f.cwd, 'docs', 'projects'), { recursive: true });
     f.write('docs/projects/a', 'internal'); f.g('add', 'docs');
     f.env.GIT_PLUGIN_TEST_SERVICE_FAIL = '1';
