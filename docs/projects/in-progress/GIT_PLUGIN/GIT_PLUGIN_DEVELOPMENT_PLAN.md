@@ -82,3 +82,7 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 3. Exercise removal and preservation with real temporary repositories. Run the full suite and plugin-check on the Mac mini. Synchronize the package, lockfile, manifest and Git skill at 2.4.1.
 4. Land on the default branch, create the release tag and update the three existing global installs through their owning CLI. Verify installed versions, source identity, and the hourly task.
 5. Apply the verified release on the Mini, record the private JSON report and disk readings, and inspect current unmerged state.
+
+## Wrapper help for native commands
+
+Reproduce each help request without Git on PATH. Verify local wrapper usage and run the existing CLI suite to cover normal Git passthrough.

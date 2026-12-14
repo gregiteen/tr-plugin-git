@@ -190,3 +190,7 @@ Core's scaffold ignore file and memory reference identify `memory-derived/` as r
 The idle lesson-retention worktree has only a `REBASE_HEAD` marker from 2026-11-29 20:16 UTC, no detected worktree process and no Git status changes. The detached financial-data-integrity checkout has HEAD exactly equal to the freshly fetched origin default `5589041dfeb887cd8772466070393e48f73ccdf9`. Git status independently compares staged and unstaged state to that checkout's own HEAD and index and reports 100 files.
 
 The shared Git plugin resolves to the Mac mini owner checkout and to existing global Git installs on the cloud and MacBook. All peers expose the hourly task. No release tag `v2.4.1` exists at the start of this work.
+
+## Wrapper help for native commands
+
+The Total Recall 3.52.26 sandbox help audit failed on `git diff --help`, `git push --help` and `git worktree --help`. Each invocation entered Git passthrough and tried to spawn the native binary.

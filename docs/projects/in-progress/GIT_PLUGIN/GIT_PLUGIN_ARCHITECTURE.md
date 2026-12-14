@@ -85,3 +85,7 @@ Share Git porcelain parsing and read-only inspection between fleet and sweep. Gr
 Retain the existing Git status classification and let sweep inspect the ignored entries it already collects. Match the built-in directory basenames only on real directories and the Total Recall derived directories only at their documented root-relative paths. Read all values for `totalrecall.sweepDisposable` from the primary repository's effective Git config. Use positive root-relative path globs, with a trailing slash limiting the match to real directories. Descend through ignored directories that Git reports as a single entry so each otherwise-protected file can qualify independently through byte identity. Compare regular files without following symlinks. Preserve unreadable paths and nested Git checkouts. Re-evaluate checks immediately before native non-force removal.
 
 Read the shared stash reflog independently of the removal checks. Match the recorded branch name and report the selector, immutable object ID and reflog subject. An unavailable stash inventory marks reporting incomplete without deleting or changing any stash. Check the worktree’s Git operation markers and report their age category while retaining the worktree. Keep origin pinning and detached status comparisons unchanged.
+
+## Wrapper help for native commands
+
+Answer wrapper `--help` before loading the operation registry or running passthrough guards. Respect the native `--` separator so a path named `--help` remains an operand.

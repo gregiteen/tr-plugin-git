@@ -176,6 +176,10 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 - [ ] Integrate the Metaharness owner branch and verify native settings.
 - [ ] Release to all three nodes, apply the Mini migration, and reconcile every retained path.
 
+### Wrapper help
+
+- [x] Verified `--help` for diff, push and worktree without an executable Git. The full owner suite covered native passthrough.
+
 ### Action Log
 
 - `2026-12-01T08:37Z` | Codex | Audited Decision integration | Confirmed the missing-model exit 2 is discarded by Git’s generic child error. The existing resolve command supplies no model. | `src/ops/resolve.mjs`, `src/lib/context.mjs`, `total-recall decision test --json`
@@ -222,3 +226,17 @@ Audit: `checkSecrets` (`src/ops/secret-firewall.mjs`) reads every added or chang
 
 - `2026-12-04T00:28Z` | Codex on Mac mini | Verified Metaharness and applied relocation | Metaharness 0.5.34's `fix/shared-worktree-root` was published at `2aa57ef` with implementation `1de9d91`. The single-worker full suite ran 639 tests with 638 passes, one skip and zero failures. Plugin-check passed. The branch remains separate because the live load-admission job has overlapping changes. Claude Code's documented hooks are configured on the Mini. Codex documents its desktop Worktree root setting. The Mini preview found 13 candidates. Apply moved all 13 into the root with no errors, kept four already inside, kept five out-of-root worktrees in use and retained three missing registrations. Fleet verified all 13 destinations inside the root and labeled all eight outside entries. Fleet exited 1 because size or file activity could not be read for the active `land-a133` checkout, which was already inside. Unmerged still reports two unrelated Git branches and 14 unrelated Metaharness entries. | Private receipts `git-worktree-relocate-20261204T002627Z-preview.json`, `git-worktree-relocate-20261204T002627Z-apply.json`, `git-worktree-fleet-20261204T002627Z.json`, and `metaharness-0.5.34-shared-worktree-serial-20261204.log`
 - 2026-12-06T02:07:48Z — Codex updated the five project documents. Recorded the live cloud updater failure and the successful Mini schedule under existing GIT-SCHED-01.
+
+- 2026-12-11 — GIT-AUTH-VISIBILITY: SSSS plugin push refused because gh process lacks login, despite Auth github_token yielding HTTP 200, private repository and push permission. Repair Git-owned visibility guard using Auth and fixed GitHub API origin; validate actual push destination(s), keep public/unknown fail-closed, never expose credentials. Existing dependency bump retained; do not resume jobs.
+- 2026-12-13 06:19 UTC · Codex repaired the three wrapper help paths. The regressions failed before the repair. The full owner suite passed 196 tests across 21 files on the Mac mini. Targeted Core scaffold synchronization copied the CLI repair and reported zero drift.
+
+
+## GIT-WORKTREE-03 — December 13 operator consolidation follow-up
+
+- Operator direction: use the Git plugin for all Git operations. If an operation is genuinely missing, extend the owning plugin, add regression coverage, update its project documents and verify the release rather than using an ad-hoc bypass. Do not create extra checkouts for this consolidation.
+- Live verification: installed Git 2.5.3 resolves the canonical owner link and already exposes native Git passthrough, worktree-list/remove, worktree-sweep, fleet and unmerged. No new implementation is required for those operations.
+- Earlier manual consolidation removed 11 extra checkouts, retained unique commits on existing branches, and archived local-only patches. The final AI Models worktree subsequently disappeared from the plugin's worktree inventory. The prior 82-repository scan and final check are local evidence, not a fleet-wide completion claim. Unmerged branches still need owner reconciliation.
+- Installed `total-recall git worktree-sweep --json` exited 1 with one registry error: the registered Local Commander path is missing. All reported worktree arrays and duplicate checkout groups were empty. Registry owner reconciliation is outstanding; do not silently suppress the error or remove the registration without verifying ownership.
+- Disk readback: approximately 27 GiB free. No new worktrees, branch merges or release propagation were performed by this follow-up.
+
+- Registry reconciliation completed (December 13 follow-up): The registered Local Commander path was absent and Project Manager could not resolve a checkout. Core brain unregister was inspected and verified to remove only the registry row. Used the supported `total-recall brain unregister` operation for that exact missing path; no project files or vault records deleted. Installed `total-recall git worktree-sweep --json` then exited 0: 77 repository rows, zero extra worktrees, zero duplicate checkout groups, zero errors. Free space at scan: 25.729 GiB. Existing unmerged branches remain preserved; fleet-wide remote nodes not checked.

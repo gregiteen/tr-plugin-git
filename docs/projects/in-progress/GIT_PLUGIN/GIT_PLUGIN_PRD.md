@@ -92,3 +92,7 @@ Report every registered linked worktree with branch, missing commit count, dirty
 - A repository stash does not veto removal. Reports show stashes whose recorded branch matches a removed linked branch, including a retrievable object ID.
 - Report operation markers older than 24 hours as possibly stale when no worktree use is detected. Keep trees with both current and possibly stale markers. Preserve the existing checks for unpushed commits, dirty files, active use, recency, locks and unverified safety. Report detached commit reachability against the verified origin default, separately from changes against the checkout’s own HEAD and index.
 - Release and verify the installed owner on the Mac mini, cloud and MacBook. Run a native non-force apply on the Mini and report removed and retained paths, keep reasons, outstanding commits and changes, and the before and after disk readings.
+
+## Wrapper help for native commands
+
+The wrapper must show help for its declared diff, push and worktree operations when asked with `--help`. Preserve native Git short usage, explicit `git help <command>` and ordinary operational arguments.
