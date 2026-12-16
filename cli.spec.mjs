@@ -69,6 +69,23 @@ describe('git plugin', () => {
     expect(process.exitCode).not.toBe(0);
   });
 
+  it.each(['diff', 'push', 'worktree'])('shows wrapper help for %s without invoking Git', async (command) => {
+    vi.stubEnv('PATH', '');
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await run(['node', 'total-recall', 'git', command, '--help']);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(output.mock.lastCall?.[0]).toContain(`Usage: total-recall git ${command}`);
+  });
+
+  it('passes a diff path named --help through to Git', async () => {
+    commit('--help');
+    process.chdir(repo);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+    await run(['node', 'total-recall', 'git', 'diff', '--', '--help']);
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(output).not.toHaveBeenCalled();
+  });
+
   it('every git command dispatches to git with the same exit status as raw git', async () => {
     const cmds = execFileSync('git', ['--list-cmds=main,others,nohelpers'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     expect(cmds.length).toBeGreaterThan(100);
