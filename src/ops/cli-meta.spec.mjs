@@ -126,6 +126,13 @@ describe('Git CLI metadata and updates', () => {
     expect(report().error).toContain('no supported updater');
   });
 
+  it('scheduled update skips an unmanaged source without failing and keeps the actionable report', async () => {
+    f.writeBin('brew', 'process.exitCode = 1;');
+    expect(await run('update', '--scheduled')).toBe(0);
+    expect(report()).toMatchObject({ ok: true, updated: false, skipped: 'unsupported-install-source', cli: { install_source: 'other', versions_behind: 2 } });
+    expect(f.calls().some(args => args[0] === 'alerts')).toBe(false);
+  });
+
   it('identifies Apple CLT and reports a missing Homebrew installer', async () => {
     // This source exists on the sanctioned macOS test host. No installer runs.
     ctx.env.PATH = '/usr/bin:/bin';
