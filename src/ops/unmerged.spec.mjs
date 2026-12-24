@@ -99,6 +99,22 @@ describe('unmerged', () => {
     expect(text.endsWith('Details: total-recall git unmerged --registered.')).toBe(true);
   });
 
+  it('reports ok with zero outstanding when invoked outside a git repository', async () => {
+    const plainFolder = mkdtempSync(path.join(os.tmpdir(), 'git-non-repo-'));
+    try {
+      const nonRepoCtx = { ...f.ctx, cwd: plainFolder, git: (a, o) => f.ctx.git(['-C', plainFolder, ...a], o) };
+      expect(await operations.unmerged.run([], nonRepoCtx)).toBe(0);
+      expect(result()).toMatchObject({
+        ok: true,
+        outstanding: 0,
+        summary: 'Not a git repository; unmerged branch checks apply to repositories.',
+        repositories: [],
+      });
+    } finally {
+      rmSync(plainFolder, { recursive: true, force: true });
+    }
+  });
+
   it('rejects unknown options', async () => {
     expect(await operations.unmerged.run(['--everything'], f.ctx)).toBe(1);
   });

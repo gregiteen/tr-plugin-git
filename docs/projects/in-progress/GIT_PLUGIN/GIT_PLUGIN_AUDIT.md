@@ -194,3 +194,10 @@ The shared Git plugin resolves to the Mac mini owner checkout and to existing gl
 ## Wrapper help for native commands
 
 The Total Recall 3.52.26 sandbox help audit failed on `git diff --help`, `git push --help` and `git worktree --help`. Each invocation entered Git passthrough and tried to spawn the native binary.
+
+## GIT-PROVISION-01 — Auth-backed private remote creation
+Plugin Manager's managed creator requires a separate gh session despite verified Git/Auth remote reads. Existing local scaffolds cannot resume remote provisioning. GitHub official REST docs https://docs.github.com/en/rest/repos/repos and https://docs.github.com/en/rest/users/users specify GET /user, GET /repos/{owner}/{repo}, POST /user/repos with private:true; private creation requires repo scope or appropriate administration/repository creation permission. Git owner already reads github_token via Auth for live visibility. Reuse that transport boundary; do not export credentials or upload code.
+
+## PM-DOCS-COMMIT-01 — commit-time documentation guard (2026-12-18)
+
+Greg asked for a commit check that the project was documented. The Git plugin owns every commit, so the guard lives in `src/ops/docs-guard.mjs` and is auto-discovered with the other guards. It refuses a commit when code files changed but no Project Manager document (`docs/projects/<state>/<PROJECT>/` AUDIT|PRD|ARCHITECTURE|DEVELOPMENT_PLAN|PROJECT_TRACKER) was updated; a repository with no `docs/projects` suite is not held. Commit that touches both code and a project doc passes. Evidence: `docs-guard.spec.mjs` 6 tests; full gate 206/206.

@@ -113,9 +113,9 @@ export function checkSecrets(args, ctx) {
       if (label) items.push({ label, text, patch });
     };
     if (call.command === 'commit') {
-      add(publishedPatchText(gitText(call.ctx, ['diff', '--cached', '--no-ext-diff', '--no-textconv', '--binary', '--'])));
       for (const { blob, path } of changedEntries(gitText(call.ctx, ['diff', '--cached', '--raw', '--no-abbrev', '--diff-filter=ACMRT', '-z', '--']))) {
-        const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null });
+        add(path);
+        const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null, maxBuffer: 64 * 1024 * 1024 });
         if (row.error || row.status !== 0) throw new Error('Cannot scan a staged object');
         add(row.stdout, path);
       }
@@ -123,12 +123,14 @@ export function checkSecrets(args, ctx) {
       const scanned = new Set();
       for (const commit of outgoingCommits(call.ctx, call.args)) {
         const short = commit.slice(0, 8);
-        add(publishedPatchText(gitText(call.ctx, ['show', '--format=fuller', '--root', '--no-ext-diff', '--no-textconv', '--binary', commit, '--'])), `commit ${short}`, true);
-        // Raw blobs of the files this commit changed: a binary patch does not contain the original bytes.
+        // Commit metadata/message only; every added or modified blob (text and binary) is scanned raw below
+        // so large binary commits never overflow git show's stdout buffer.
+        add(gitText(call.ctx, ['show', '--format=fuller', '--no-patch', commit]), `commit ${short}`, true);
         for (const { blob, path } of changedEntries(gitText(call.ctx, ['diff-tree', '-r', '-z', '--root', '--no-commit-id', commit]))) {
+          add(path);
           if (scanned.has(blob)) continue;
           scanned.add(blob);
-          const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null });
+          const row = call.ctx.git(['cat-file', 'blob', blob], { encoding: null, maxBuffer: 64 * 1024 * 1024 });
           if (row.error || row.status !== 0) throw new Error('Cannot scan an outgoing object');
           add(row.stdout, `${path}@${short}`);
         }
@@ -138,6 +140,7 @@ export function checkSecrets(args, ctx) {
     const matches = new Set();
     let batch = [], size = 0;
     const flush = () => { if (batch.length) for (const key of scanText(call.ctx, batch.join('\n'))) matches.add(key); batch = []; size = 0; };
+    if (!chunks.length) scanText(call.ctx, '');
     for (const chunk of chunks) {
       if (size + chunk.length > 32 * 1024 * 1024) flush();
       batch.push(chunk); size += chunk.length + 1;

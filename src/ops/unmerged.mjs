@@ -158,7 +158,11 @@ async function run(args, ctx) {
     if (args.includes('--registered')) ({ directories, errors: registryErrors } = registeredRepositories(ctx));
     else {
       const top = ctx.git(['rev-parse', '--path-format=absolute', '--show-toplevel']);
-      if (top.status !== 0) throw new Error('Not inside a git repository; use --registered for every registered repository');
+      if (top.status !== 0) {
+        const summary = 'Not a git repository; unmerged branch checks apply to repositories.';
+        output(ctx, { ok: true, outstanding: 0, summary, repositories: [] }, summary);
+        return 0;
+      }
       directories = [top.stdout.trim()];
     }
     const repositories = directories.map(directory => {

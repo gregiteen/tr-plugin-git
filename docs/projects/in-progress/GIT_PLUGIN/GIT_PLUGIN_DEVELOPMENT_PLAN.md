@@ -86,3 +86,12 @@ Add Decision’s newly coded run failures to the resolve mapping. Use a real-con
 ## Wrapper help for native commands
 
 Reproduce each help request without Git on PATH. Verify local wrapper usage and run the existing CLI suite to cover normal Git passthrough.
+
+## GIT-PROVISION-01
+Implement preview/apply and mock REST/real Git fixture tests: private creation, empty existing resume, no overwrite/public/nonempty/identity/stale-plan refusals. Run owner tests before attempting real Shopping preview. Record actual provider failure or verified origin. No push or deployment from provisioning.
+
+## PM-DOCS-COMMIT-01
+1. Add `src/ops/docs-guard.mjs` and `src/ops/docs-guard.spec.mjs`.
+2. Verify the guard is auto-discovered from `src/ops` and runs on commit.
+3. Run full code-quality (test) → exit 0, 206/206.
+4. Release and deploy remain pending; no version bump.

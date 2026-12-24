@@ -96,3 +96,9 @@ Report every registered linked worktree with branch, missing commit count, dirty
 ## Wrapper help for native commands
 
 The wrapper must show help for its declared diff, push and worktree operations when asked with `--help`. Preserve native Git short usage, explicit `git help <command>` and ordinary operational arguments.
+
+## GIT-PROVISION-01
+Terminal-only preview/apply for an explicitly selected registered checkout with matching repository basename. Verify authenticated user and exact private repository identity. Create only an empty private repo, or attach an existing verified empty private repo after explicit preview. Never replace an existing different origin, attach nonempty remote, or push. If provider or local binding fails, report resumable status, not success.
+
+## PM-DOCS-COMMIT-01
+A commit must be refused when it changes code but leaves the owning project's documents untouched. The guard fires on commit only, never on push, and does not hold a repository that has no `docs/projects` suite. The refusal names the code paths and the five-document suite so the agent can fix and retry.

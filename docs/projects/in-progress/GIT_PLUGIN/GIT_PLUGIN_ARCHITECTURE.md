@@ -89,3 +89,9 @@ Read the shared stash reflog independently of the removal checks. Match the reco
 ## Wrapper help for native commands
 
 Answer wrapper `--help` before loading the operation registry or running passthrough guards. Respect the native `--` separator so a path named `--help` remains an operand.
+
+## GIT-PROVISION-01
+Git owner operation uses Auth credential privately in process and fixed GitHub API origin, redirect refusal, response identity and visibility verification. Preview digest binds canonical checkout, verified account, requested name and existing remote state. Apply rechecks preview, creates with auto_init:false, verifies private identity, proves no refs via authenticated Git, then adds origin only when none exists. Separate commit/push gates unchanged. Plugin Manager delegates to this operation rather than requiring gh login for resume.
+
+## PM-DOCS-COMMIT-01
+`src/ops/docs-guard.mjs` exports `guards = [{ name: 'docs', before: checkDocs }]` and `isProjectDocPath`. `checkDocs` runs on `commit` only, inspects the prospective index via `prospectiveCommit`, and checks the changed paths plus any committed `docs/projects` suite. Code paths that are not the five-document suite and not documentation fail when no project document changed. It mirrors the core preflight docs-first gate (`PM-DOCS-GATE-01`); the same path pattern is used in both.

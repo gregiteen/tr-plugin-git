@@ -1,0 +1,12 @@
+nodeLinker: isolated
+virtualStoreType: global
+packageImportMethod: auto
+allowBuilds:
+  "bcrypt": true
+  "better-sqlite3": true
+  "fsevents": true
+overrides:
+  "@ssss/cli": "npm:@gregiteen/ssss-cli@0.18.0"
+  "@gregiteen/ssss-cli": "0.18.0"
+minimumReleaseAgeExclude:
+  - total-recall-brain@3.52.42
