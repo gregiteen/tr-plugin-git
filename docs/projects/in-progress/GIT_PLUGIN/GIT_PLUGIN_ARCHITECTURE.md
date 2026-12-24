@@ -95,3 +95,6 @@ Git owner operation uses Auth credential privately in process and fixed GitHub A
 
 ## PM-DOCS-COMMIT-01
 `src/ops/docs-guard.mjs` exports `guards = [{ name: 'docs', before: checkDocs }]` and `isProjectDocPath`. `checkDocs` runs on `commit` only, inspects the prospective index via `prospectiveCommit`, and checks the changed paths plus any committed `docs/projects` suite. Code paths that are not the five-document suite and not documentation fail when no project document changed. It mirrors the core preflight docs-first gate (`PM-DOCS-GATE-01`); the same path pattern is used in both.
+
+## GIT-UNMERGED-UNBORN-01
+When `defaultBranch(local)` finds no commit-backed candidate ref in `src/ops/unmerged.mjs`, inspect `symbolic-ref --quiet --short HEAD` and `for-each-ref --count=1 refs/heads refs/remotes`. When `HEAD` resolves a symbolic branch name and zero branch or remote refs exist, return `{ ...report, defaultBranch, unborn: true }` with `outstanding: 0`.

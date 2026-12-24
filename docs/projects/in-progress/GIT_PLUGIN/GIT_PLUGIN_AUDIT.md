@@ -201,3 +201,7 @@ Plugin Manager's managed creator requires a separate gh session despite verified
 ## PM-DOCS-COMMIT-01 — commit-time documentation guard (2026-12-18)
 
 Greg asked for a commit check that the project was documented. The Git plugin owns every commit, so the guard lives in `src/ops/docs-guard.mjs` and is auto-discovered with the other guards. It refuses a commit when code files changed but no Project Manager document (`docs/projects/<state>/<PROJECT>/` AUDIT|PRD|ARCHITECTURE|DEVELOPMENT_PLAN|PROJECT_TRACKER) was updated; a repository with no `docs/projects` suite is not held. Commit that touches both code and a project doc passes. Evidence: `docs-guard.spec.mjs` 6 tests; full gate 206/206.
+
+## GIT-UNMERGED-UNBORN-01 — Unborn repositories in fleet and unmerged (2026-12-24)
+
+Newly initialized registered repositories with zero commits (`tr-plugin-publisher`, `concrete-image`, `tr-plugin-apify`, `tr-plugin-x`) report `headState: unborn` in `git audit`, where `HEAD` is a symbolic ref (`refs/heads/main` or `refs/heads/master`) without any commit object yet. `inspectUnmerged` in `src/ops/unmerged.mjs` previously required `${ref}^{commit}` on a default branch, failing those four repositories with `No default branch` in `total-recall git unmerged --registered` and marking them `unavailable (unmerged)` in `total-recall git fleet`.

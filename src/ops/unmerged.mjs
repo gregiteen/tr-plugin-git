@@ -69,7 +69,14 @@ export function inspectUnmerged(directory, ctx) {
   const root = gitText(local, ['rev-parse', '--path-format=absolute', '--show-toplevel']).trim();
   report.path = root;
   const base = defaultBranch(local);
-  if (!base) return { ...report, error: 'No default branch (no origin/HEAD, main, master or init.defaultBranch)' };
+  if (!base) {
+    const sym = local.git(['symbolic-ref', '--quiet', '--short', 'HEAD']);
+    const hasRefs = local.git(['for-each-ref', '--count=1', 'refs/heads', 'refs/remotes']);
+    if (sym.status === 0 && hasRefs.status === 0 && !hasRefs.stdout.trim()) {
+      return { ...report, defaultBranch: sym.stdout.trim() || null, unborn: true };
+    }
+    return { ...report, error: 'No default branch (no origin/HEAD, main, master or init.defaultBranch)' };
+  }
   report.defaultBranch = base.name;
   const keep = new Set(local.git(['config', '--get-all', 'totalrecall.keepBranch']).stdout?.split('\n').map(s => s.trim()).filter(Boolean) || []);
 

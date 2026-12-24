@@ -102,3 +102,6 @@ Terminal-only preview/apply for an explicitly selected registered checkout with 
 
 ## PM-DOCS-COMMIT-01
 A commit must be refused when it changes code but leaves the owning project's documents untouched. The guard fires on commit only, never on push, and does not hold a repository that has no `docs/projects` suite. The refusal names the code paths and the five-document suite so the agent can fix and retry.
+
+## GIT-UNMERGED-UNBORN-01
+An unborn Git repository (symbolic `HEAD` with zero branch or remote refs) holds no commits outside its unborn default branch and must report `unborn: true`, `defaultBranch`, and `outstanding: 0` without error in `git unmerged` and `git fleet`. Repositories with commits on non-default branches and no identifiable default branch continue to fail closed.

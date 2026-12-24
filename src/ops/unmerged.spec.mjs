@@ -115,6 +115,28 @@ describe('unmerged', () => {
     }
   });
 
+  it('reports ok with unborn:true on an initialized repository with zero commits while still failing closed when commits exist without a default branch', async () => {
+    const unbornDir = mkdtempSync(path.join(os.tmpdir(), 'git-unborn-repo-'));
+    try {
+      f.ctx.git(['-C', unbornDir, 'init', '-q', '-b', 'main']);
+      const report = inspectUnmerged(unbornDir, f.ctx);
+      expect(report).toMatchObject({ defaultBranch: 'main', unborn: true, outstanding: 0 });
+      expect(report.error).toBeUndefined();
+
+      f.ctx.git(['-C', unbornDir, 'checkout', '-qb', 'orphan-custom']);
+      f.ctx.git(['-C', unbornDir, 'config', 'user.name', 'Fixture']);
+      f.ctx.git(['-C', unbornDir, 'config', 'user.email', 'fixture@example.com']);
+      f.ctx.git(['-C', unbornDir, 'config', 'init.defaultBranch', 'nonexistent-default']);
+      writeFileSync(path.join(unbornDir, 'a.txt'), 'hello\n');
+      f.ctx.git(['-C', unbornDir, 'add', 'a.txt']);
+      f.ctx.git(['-C', unbornDir, 'commit', '-qm', 'Initial on custom branch']);
+      const broken = inspectUnmerged(unbornDir, f.ctx);
+      expect(broken.error).toContain('No default branch');
+    } finally {
+      rmSync(unbornDir, { recursive: true, force: true });
+    }
+  });
+
   it('rejects unknown options', async () => {
     expect(await operations.unmerged.run(['--everything'], f.ctx)).toBe(1);
   });

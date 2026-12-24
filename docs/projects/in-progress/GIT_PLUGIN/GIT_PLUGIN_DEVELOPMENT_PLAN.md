@@ -95,3 +95,8 @@ Implement preview/apply and mock REST/real Git fixture tests: private creation, 
 2. Verify the guard is auto-discovered from `src/ops` and runs on commit.
 3. Run full code-quality (test) → exit 0, 206/206.
 4. Release and deploy remain pending; no version bump.
+
+## GIT-UNMERGED-UNBORN-01
+1. Update `inspectUnmerged` in `src/ops/unmerged.mjs` to return `unborn: true` and `outstanding: 0` when `HEAD` is a symbolic ref and zero branch or remote refs exist.
+2. Add regression test in `src/ops/unmerged.spec.mjs` verifying unborn repositories pass while committed repositories lacking a default branch continue to fail closed.
+3. Run `npm test` (209/209), `total-recall code-quality plugin-check`, and `total-recall git fleet --json`, sync `unmerged.mjs` to cloud, and commit and push to `origin/main`.
