@@ -9,4 +9,4 @@ overrides:
   "@ssss/cli": "npm:@gregiteen/ssss-cli@0.18.0"
   "@gregiteen/ssss-cli": "0.18.0"
 minimumReleaseAgeExclude:
-  - total-recall-brain@3.52.42
+  - total-recall-brain@3.52.42 || 3.52.43

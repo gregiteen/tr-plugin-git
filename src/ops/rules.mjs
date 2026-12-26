@@ -72,6 +72,16 @@ function commitDestinations(ctx) {
   return String(result.stdout || '').trim().split('\n').filter(Boolean);
 }
 
+export async function isPublicRepository(ctx) {
+  try {
+    const destinations = commitDestinations(ctx);
+    for (const destination of destinations) {
+      if (await visibility(ctx, destination) === 'PUBLIC') return true;
+    }
+  } catch { /* Fail closed to false so private/offline repos keep the docs guard. */ }
+  return false;
+}
+
 export async function checkRules(args, ctx) {
   const call = invocation(args, ctx);
   if (!['commit', 'push'].includes(call.command) || helpOnly(args)) return;

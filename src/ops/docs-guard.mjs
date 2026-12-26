@@ -1,4 +1,5 @@
 import { gitText, helpOnly, invocation, prospectiveCommit } from './_support.mjs';
+import { isPublicRepository } from './rules.mjs';
 
 /**
  * A Project Manager document: one of the five-document suite files under
@@ -26,7 +27,7 @@ export function isProjectDocPath(target) {
  * The repository must already have a project document suite; a repository with no
  * docs/projects suite is not held to this rule (it has nothing to update).
  */
-export function checkDocs(args, ctx) {
+export async function checkDocs(args, ctx) {
   const call = invocation(args, ctx);
   if (call.command !== 'commit' || helpOnly(args)) return;
   let prospective;
@@ -46,6 +47,8 @@ export function checkDocs(args, ctx) {
     const touchesProjectDoc = changed.some(isProjectDocPath);
     const codeChanges = changed.filter(file => !isProjectDocPath(file));
     if (touchesProjectDoc || !codeChanges.length) return;
+    // Public repositories cannot commit internal docs/projects/ records (enforced by rules.mjs).
+    if (await isPublicRepository(call.ctx)) return;
     return {
       refuse: `Project documents were not updated: this commit changes code (${codeChanges.slice(0, 5).join(', ')}${codeChanges.length > 5 ? `, and ${codeChanges.length - 5} more` : ''}) but no Project Manager document under docs/projects/<state>/<PROJECT>/ (AUDIT, PRD, ARCHITECTURE, DEVELOPMENT_PLAN, PROJECT_TRACKER). Update the owning project's documents, then commit again.`,
     };
